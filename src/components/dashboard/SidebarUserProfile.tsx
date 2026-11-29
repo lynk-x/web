@@ -14,7 +14,7 @@ const SidebarUserProfile: React.FC = () => {
             <div className={styles.footer}>
                 <div className={styles.userProfile} style={{ opacity: 0.5 }}>
                     <div className={styles.avatar}>...</div>
-                    <div className={styles.userInfo}>
+                    <div className={styles.userInfo} style={{ textAlign: 'center', width: '100%' }}>
                         <span className={styles.userName}>Loading...</span>
                     </div>
                 </div>

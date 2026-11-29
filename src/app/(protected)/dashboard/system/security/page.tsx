@@ -206,7 +206,7 @@ function SystemSecurityContent() {
 
 export default function SystemSecurityPage() {
     return (
-        <Suspense fallback={<div className={sharedStyles.container}>Loading...</div>}>
+        <Suspense fallback={<div className={sharedStyles.container} style={{ textAlign: 'center' }}>Loading...</div>}>
             <SystemSecurityContent />
         </Suspense>
     );
