@@ -420,3 +420,17 @@ export interface SystemJob {
     created_at: string;
     updated_at: string;
 }
+
+/** A notification template managed in System Dashboard -> Outreach -> Templates. */
+export interface NotificationTemplate {
+    id: string;
+    slug: string;
+    name: string;
+    type: string;
+    status: 'pending' | 'approved' | 'rejected' | 'suspended' | 'expired';
+    is_active: boolean;
+    has_email: boolean;
+    has_push: boolean;
+    has_sms: boolean;
+    updated_at: string;
+}

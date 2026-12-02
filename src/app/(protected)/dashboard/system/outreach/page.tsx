@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import adminStyles from '@/components/dashboard/DashboardShared.module.css';
 import ContentTable, { ContentItem } from '@/components/admin/content/ContentTable';
 import { createClient } from '@/utils/supabase/client';
-import { LegalDocument, SystemBanner, BroadcastLog, Spotlight } from '@/types/admin';
+import { LegalDocument, SystemBanner, BroadcastLog, Spotlight, NotificationTemplate } from '@/types/admin';
 import { Tabs, TabsList, TabsTrigger } from '@/components/shared/Tabs';
 import PageHeader from '@/components/dashboard/PageHeader';
 
@@ -21,7 +21,7 @@ import { useConfirmModal } from '@/hooks/useConfirmModal';
 import { useResponsivePageSize } from '@/hooks/useResponsivePageSize';
 import { useUrlTab } from '@/hooks/useUrlTab';
 
-type OutreachTab = 'content' | 'broadcast' | 'legal' | 'banners' | 'spotlights';
+type OutreachTab = 'content' | 'broadcast' | 'templates' | 'legal' | 'banners' | 'spotlights';
 
 function CommunicationsContent() {
     const router = useRouter();
@@ -30,7 +30,7 @@ function CommunicationsContent() {
     const supabase = useMemo(() => createClient(), []);
 
     const [activeTab, handleTabChange] = useUrlTab('tab', 'broadcast', {
-        validValues: ['content', 'broadcast', 'legal', 'banners', 'spotlights']
+        validValues: ['content', 'broadcast', 'templates', 'legal', 'banners', 'spotlights']
     }) as [OutreachTab, (value: OutreachTab) => void];
 
     const [contents, setContents] = useState<ContentItem[]>([]);
@@ -38,6 +38,7 @@ function CommunicationsContent() {
     const [legalDocs, setLegalDocs] = useState<LegalDocument[]>([]);
     const [legalTotal, setLegalTotal] = useState(0);
     const [broadcastLogs, setBroadcastLogs] = useState<BroadcastLog[]>([]);
+    const [templates, setTemplates] = useState<NotificationTemplate[]>([]);
     const [banners, setBanners] = useState<SystemBanner[]>([]);
     const [spotlights, setSpotlights] = useState<Spotlight[]>([]);
     const [isLoading, setIsLoading] = useState(true);
@@ -70,12 +71,13 @@ function CommunicationsContent() {
                 p_limit: legalDocsPerPage
             };
 
-            const [spotlightsRes, broadcastRes, bannerRes, contentRes, legalRes] = await Promise.all([
+            const [spotlightsRes, broadcastRes, bannerRes, contentRes, legalRes, templatesRes] = await Promise.all([
                 supabase.schema('api').rpc('get_spotlights'),
                 supabase.schema('api').rpc('get_broadcast_logs', { p_search: searchTerm }),
                 supabase.schema('api').rpc('get_banners'),
                 supabase.schema('api').rpc('get_cms_pages', cmsParams),
-                supabase.schema('api').rpc('get_legal_documents', legalParams)
+                supabase.schema('api').rpc('get_legal_documents', legalParams),
+                supabase.schema('api').rpc('get_notification_templates', { p_search: searchTerm })
             ]);
 
             if (contentRes.data) {
@@ -105,6 +107,7 @@ function CommunicationsContent() {
             }
 
             if (broadcastRes.data) setBroadcastLogs(broadcastRes.data);
+            if (templatesRes.data) setTemplates(templatesRes.data);
             if (bannerRes.data) setBanners(bannerRes.data);
             if (spotlightsRes.data) setSpotlights(spotlightsRes.data);
 
@@ -376,6 +379,77 @@ function CommunicationsContent() {
         }
     };
 
+    // ─── Notification Templates Logic ───
+    const handleToggleTemplate = async (template: NotificationTemplate) => {
+        if (template.is_active) {
+            const ok = await confirm(
+                `Deactivate "${template.name}" (${template.slug})? In-app, push and email delivery for this template will be paused until reactivated.`
+            );
+            if (!ok) return;
+        }
+        try {
+            const { error } = await supabase.schema('api').rpc('toggle_notification_template', {
+                p_slug: template.slug,
+                p_is_active: !template.is_active
+            });
+            if (error) throw error;
+            showToast(`Template ${!template.is_active ? 'activated' : 'deactivated'}`, 'success');
+            fetchData();
+        } catch (err: unknown) {
+            showToast(getErrorMessage(err), 'error');
+        }
+    };
+
+    const templateColumns: Column<NotificationTemplate>[] = [
+        {
+            header: 'Template',
+            render: (tpl) => (
+                <div>
+                    <div style={{ fontWeight: 600 }}>{tpl.name}</div>
+                    <div style={{ fontSize: '12px', opacity: 0.6, fontFamily: 'monospace' }}>{tpl.slug}</div>
+                </div>
+            ),
+        },
+        {
+            header: 'Type',
+            render: (tpl) => <Badge label={tpl.type} variant="neutral" />,
+        },
+        {
+            header: 'Channels',
+            render: (tpl) => (
+                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                    {tpl.has_email && <Badge label="Email" variant="info" />}
+                    {tpl.has_push && <Badge label="Push" variant="neutral" />}
+                    {tpl.has_sms && <Badge label="SMS" variant="neutral" />}
+                </div>
+            ),
+        },
+        {
+            header: 'Status',
+            render: (tpl) => (
+                <Badge
+                    label={tpl.is_active ? 'Active' : 'Inactive'}
+                    variant={tpl.is_active ? 'success' : 'neutral'}
+                    showDot={tpl.is_active}
+                />
+            ),
+        },
+        {
+            header: 'Actions',
+            render: (tpl) => (
+                <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
+                    <button
+                        className={adminStyles.btnSecondary}
+                        style={{ padding: '6px 12px', fontSize: '12px', color: tpl.is_active ? '#ff4d4d' : undefined }}
+                        onClick={() => handleToggleTemplate(tpl)}
+                    >
+                        {tpl.is_active ? 'Deactivate' : 'Activate'}
+                    </button>
+                </div>
+            ),
+        },
+    ];
+
     return (
         <div className={adminStyles.container}>
             {ConfirmDialog}
@@ -391,31 +465,34 @@ function CommunicationsContent() {
                     searchPlaceholder={
                         activeTab === 'content' ? "Search by title or slug..." :
                             activeTab === 'broadcast' ? "Search history..." :
-                                "Search content..."
+                                activeTab === 'templates' ? "Search template name, slug or type..." :
+                                    "Search content..."
                     }
                     searchValue={searchTerm}
                     onSearchChange={setSearchTerm}
                 >
-                    <button
-                        className={adminStyles.btnPrimary}
-                        onClick={() => {
-                            if (activeTab === 'spotlights') router.push('/dashboard/system/outreach/spotlights/new');
-                            else if (activeTab === 'content') router.push('/dashboard/system/outreach/create');
-                            else if (activeTab === 'legal') router.push('/dashboard/system/outreach/legal/new');
-                            else if (activeTab === 'broadcast') router.push('/dashboard/system/outreach/broadcast/create');
-                            else router.push('/dashboard/system/outreach/banners/create');
-                        }}
-                        style={{ whiteSpace: 'nowrap' }}
-                    >
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                            <line x1="12" y1="5" x2="12" y2="19"></line>
-                            <line x1="5" y1="12" x2="19" y2="12"></line>
-                        </svg>
-                        {activeTab === 'spotlights' ? 'New Spotlight' :
-                            activeTab === 'content' ? 'New Content' :
-                                activeTab === 'legal' ? 'New Version' :
-                                    activeTab === 'broadcast' ? 'New Broadcast' : 'Create Banner'}
-                    </button>
+                    {activeTab !== 'templates' && (
+                        <button
+                            className={adminStyles.btnPrimary}
+                            onClick={() => {
+                                if (activeTab === 'spotlights') router.push('/dashboard/system/outreach/spotlights/new');
+                                else if (activeTab === 'content') router.push('/dashboard/system/outreach/create');
+                                else if (activeTab === 'legal') router.push('/dashboard/system/outreach/legal/new');
+                                else if (activeTab === 'broadcast') router.push('/dashboard/system/outreach/broadcast/create');
+                                else router.push('/dashboard/system/outreach/banners/create');
+                            }}
+                            style={{ whiteSpace: 'nowrap' }}
+                        >
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                <line x1="12" y1="5" x2="12" y2="19"></line>
+                                <line x1="5" y1="12" x2="19" y2="12"></line>
+                            </svg>
+                            {activeTab === 'spotlights' ? 'New Spotlight' :
+                                activeTab === 'content' ? 'New Content' :
+                                    activeTab === 'legal' ? 'New Version' :
+                                        activeTab === 'broadcast' ? 'New Broadcast' : 'Create Banner'}
+                        </button>
+                    )}
                 </TableToolbar>
             </div>
 
@@ -423,6 +500,7 @@ function CommunicationsContent() {
                 <div className={adminStyles.tabsHeaderRow} style={{ borderBottom: 'none' }}>
                     <TabsList>
                         <TabsTrigger value="broadcast">Broadcasts</TabsTrigger>
+                        <TabsTrigger value="templates">Templates</TabsTrigger>
                         <TabsTrigger value="spotlights">Spotlights</TabsTrigger>
                         <TabsTrigger value="banners">Alert Banners</TabsTrigger>
                         <TabsTrigger value="content">Info Pages</TabsTrigger>
@@ -439,6 +517,13 @@ function CommunicationsContent() {
                         </div>
                     )}
                 </div>
+
+                {/* ─── TAB: TEMPLATES ─── */}
+                {activeTab === 'templates' && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-xl)' }}>
+                        <DataTable<NotificationTemplate> data={templates.map(t => ({ ...t, id: t.slug }))} columns={templateColumns} emptyMessage="No notification templates found." isLoading={isLoading} />
+                    </div>
+                )}
 
                 {/* ─── TAB: SPOTLIGHTS ─── */}
                 {activeTab === 'spotlights' && (
