@@ -41,7 +41,7 @@ export default function SupportDashboard() {
     const [newTicket, setNewTicket] = useState({
         subject: '',
         message: '',
-        priority: 'normal' as 'low' | 'normal' | 'high' | 'urgent'
+        priority: 'normal' as 'low' | 'normal'
     });
 
     const fetchTickets = useCallback(async (uid: string) => {
@@ -286,12 +286,10 @@ export default function SupportDashboard() {
                             <Select
                                 label="Priority"
                                 value={newTicket.priority}
-                                onChange={e => setNewTicket({...newTicket, priority: e.target.value as 'low' | 'normal' | 'high' | 'urgent'})}
+                                onChange={e => setNewTicket({...newTicket, priority: e.target.value as 'low' | 'normal'})}
                                 options={[
                                     { value: 'low', label: 'Low - General Question' },
-                                    { value: 'normal', label: 'Normal - Issue / Bug' },
-                                    { value: 'high', label: 'High - Blocking my work' },
-                                    { value: 'urgent', label: 'Urgent - Platform outage / Security' }
+                                    { value: 'normal', label: 'Normal - Issue / Bug' }
                                 ]}
                             />
                             <Textarea 

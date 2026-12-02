@@ -55,7 +55,8 @@ export default async function AllEventsPage() {
         { data: categoryTags },
     ] = await Promise.all([
         supabase
-            .from('vw_events')
+            .schema('api')
+            .from('v1_public_events')
             .select('id, title, description, starts_at, ends_at, timezone, location, media, category, organizer_name, account_id, is_featured, reference, low_price, currency, tags, cover_image_url')
             .in('status', ['published', 'active'])
             .eq('is_private', false)

@@ -78,7 +78,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         { data: cmsPages },
     ] = await Promise.all([
         supabase
-            .from('vw_events')
+            .schema('api')
+            .from('v1_public_events')
             .select('reference, category')
             .in('status', ['published', 'active'])
             .eq('is_private', false)

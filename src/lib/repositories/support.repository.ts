@@ -17,6 +17,7 @@ export interface SupportTicket {
     email: string;
     subject: string;
     message: string;
+    type?: 'support' | 'feedback';
     priority: 'low' | 'normal' | 'high' | 'urgent';
     status: 'new' | 'open' | 'waiting_on_user' | 'resolved' | 'closed';
     metadata: Record<string, unknown>;
@@ -48,6 +49,7 @@ export function createSupportRepository(client: DbClient) {
                 full_name?: string;
                 subject: string;
                 message: string;
+                type?: 'support' | 'feedback';
                 priority?: 'low' | 'normal' | 'high' | 'urgent';
             }
         ): Promise<RepoResult<SupportTicket>> {

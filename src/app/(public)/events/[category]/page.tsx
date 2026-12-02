@@ -58,7 +58,8 @@ export async function generateMetadata({ params }: CategoryPageProps): Promise<M
     }
 
     const { count } = await supabase
-        .from('vw_events')
+        .schema('api')
+        .from('v1_public_events')
         .select('id', { count: 'exact', head: true })
         .in('status', ['published', 'active'])
         .eq('is_private', false)
@@ -125,7 +126,8 @@ export default async function CategoryEventsPage({ params }: CategoryPageProps) 
     }
 
     const { data: rawEvents } = await supabase
-        .from('vw_events')
+        .schema('api')
+        .from('v1_public_events')
         .select('id, title, description, starts_at, ends_at, timezone, location, media, category, organizer_name, account_id, is_featured, reference, low_price, currency, tags, cover_image_url')
         .in('status', ['published', 'active'])
         .eq('is_private', false)
