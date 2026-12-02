@@ -70,8 +70,6 @@ export const SubscriptionCheckoutView: React.FC = () => {
         phone_digits: 9,
     });
 
-    const [paymentMethod, setPaymentMethod] = useState<string>('mpesa');
-
     // ── Load Catalog & Providers ──────────────────────────────────────────────
     useEffect(() => {
         let isCancelled = false;
@@ -116,7 +114,7 @@ export const SubscriptionCheckoutView: React.FC = () => {
     // Derived payment amounts with promo discount
     const baseAmount = activePrice?.amount || 0;
     const { promoCode, setPromoCode, appliedPromo, setAppliedPromo, promoError, promoLoading, handleApplyPromo, handleRemovePromo } = usePromoCode(baseAmount, supabase, { scope: 'subscription' });
-    const { availableProviders: providers, loading: providersLoading } = usePaymentProviders('KES', supabase);
+    const { availableProviders: providers, paymentMethod, setPaymentMethod, loading: providersLoading } = usePaymentProviders(activePrice?.currency || 'KES', supabase);
     const discountAmount = appliedPromo ? appliedPromo.discount : 0;
     const finalAmount = Math.max(0, baseAmount - discountAmount);
 
@@ -288,10 +286,53 @@ export const SubscriptionCheckoutView: React.FC = () => {
                 throw new Error(`Account setup failed: ${userError?.message || 'Unable to register attendee'}`);
             }
 
-            // 2. Normalize payment phone for M-Pesa
+            // 2. Initiate payment via selected provider
+            if (paymentMethod === 'paystack') {
+                const { data: pskRes, error: pskErr } = await supabase.functions.invoke('paystack-initialize', {
+                    body: {
+                        email: formData.email.trim().toLowerCase(),
+                        currency: activePrice.currency,
+                        callback_url: `${window.location.origin}/checkout/callback?purpose=subscription`,
+                        metadata: {
+                            purpose: 'subscription',
+                            price_id: activePrice.id,
+                            user_id: userId,
+                            email: formData.email.trim().toLowerCase(),
+                            phone: normalizedContactPhone,
+                            promo_code: appliedPromo?.code || null,
+                        },
+                    },
+                });
+
+                if (pskErr) {
+                    throw new Error(pskErr.message || 'Payment initiation failed. Please try again.');
+                }
+                if (!pskRes?.success) {
+                    throw new Error(pskRes?.error || 'Failed to initialize Paystack checkout');
+                }
+                if (pskRes.isCompleted) {
+                    setPaymentStatus('completed');
+                    setIsSubmitting(false);
+                    return;
+                }
+                if (!pskRes.authorization_url) {
+                    throw new Error('Paystack authorization URL missing');
+                }
+
+                sessionStorage.setItem('lynk-x-payment', JSON.stringify({
+                    checkoutId: pskRes.reference,
+                    provider: 'paystack',
+                    purpose: 'subscription',
+                    userId,
+                }));
+
+                window.location.assign(pskRes.authorization_url);
+                return;
+            }
+
+            // Default: M-Pesa STK Push
             const normalizedMpesaPhone = normalizeToE164(formData.mpesaNumber, 'KE') || formData.mpesaNumber;
 
-            // 3. Initiate payment / STK Push via edge function
             const { data: mpesaRes, error: mpesaErr } = await supabase.functions.invoke('mpesa-stk-push', {
                 body: {
                     phone: normalizedMpesaPhone,

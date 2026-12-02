@@ -39,7 +39,6 @@ export const TicketCheckoutView: React.FC = () => {
     const [paymentError, setPaymentError] = useState('');
     const [isSupportModalOpen, setIsSupportModalOpen] = useState(false);
     const [currentCheckoutId, setCurrentCheckoutId] = useState<string | null>(null);
-    const [paymentMethod, setPaymentMethod] = useState<string>('mpesa');
     const [manualConfirming, setManualConfirming] = useState(false);
     const [realtimeDisrupted, setRealtimeDisrupted] = useState(false);
 
@@ -106,7 +105,7 @@ export const TicketCheckoutView: React.FC = () => {
     const currency = items[0]?.currency || 'KES';
     const cartEventIds = useMemo(() => Array.from(new Set(items.map(i => i.eventId))), [items]);
     const { promoCode, setPromoCode, appliedPromo, promoError, promoLoading, handleApplyPromo, handleRemovePromo } = usePromoCode(subtotal, supabase, { scope: 'ticket', eventIds: cartEventIds });
-    const { availableProviders: providers, loading: providersLoading } = usePaymentProviders(currency, supabase);
+    const { availableProviders: providers, paymentMethod, setPaymentMethod, loading: providersLoading } = usePaymentProviders(currency, supabase);
     const discountAmount = appliedPromo?.discount || 0;
     const total = Math.max(0, subtotal - discountAmount);
 
@@ -449,9 +448,55 @@ export const TicketCheckoutView: React.FC = () => {
                 sessionStorage.setItem('lynk-x-payment', JSON.stringify({
                     checkoutId: data.checkoutRequestId,
                 }));
+            } else if (paymentMethod === 'paystack') {
+                const contactEmail = formData.email.trim().toLowerCase();
+                const contactPhone = formData.phone
+                    ? (normalizeToE164(formData.phone, contactPhoneCountry.code as any) || formData.phone)
+                    : undefined;
+
+                const { data, error: funcError } = await supabase.functions.invoke('paystack-initialize', {
+                    body: {
+                        email: contactEmail,
+                        currency,
+                        callback_url: `${window.location.origin}/checkout/callback?purpose=ticket`,
+                        metadata: {
+                            purpose: 'ticket_sale',
+                            user_id: resolvedUserId,
+                            email: contactEmail,
+                            phone: contactPhone,
+                            promo_code: appliedPromo?.code || null,
+                            items: items.map(i => ({
+                                event_id: i.eventId,
+                                tier_id: i.tierId,
+                                quantity: i.quantity,
+                                reservation_id: reservations.find(r => r.tierId === i.tierId)?.reservationId ?? null,
+                                promo_code: appliedPromo?.code || null,
+                            })),
+                        },
+                    },
+                });
+
+                if (funcError) {
+                    throw new FunctionTransportError(funcError.message || 'Failed to reach Paystack payment service');
+                }
+                if (!data?.success || !data?.authorization_url) {
+                    throw new Error(data?.error || 'Failed to initialize Paystack checkout');
+                }
+
+                sessionStorage.setItem('lynk-x-payment', JSON.stringify({
+                    checkoutId: data.reference,
+                    provider: 'paystack',
+                    purpose: 'ticket',
+                    eventId: items[0]?.eventId || '',
+                    eventCreatedAt: items[0]?.eventCreatedAt || '',
+                    userId: resolvedUserId,
+                    itemsCount: itemCount,
+                }));
+
+                window.location.assign(data.authorization_url);
+                return;
             } else {
-                // Fallback for other providers (e.g. Flutterwave redirect)
-                throw new Error(`Payment method "${paymentMethod}" is not yet fully integrated for direct checkout. Please use M-Pesa.`);
+                throw new Error(`Payment method "${paymentMethod}" is not yet supported for direct checkout.`);
             }
 
         } catch (err: unknown) {
