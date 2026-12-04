@@ -442,12 +442,6 @@ export default function DevicePreview() {
 
     return (
         <section className={styles.section} aria-label="Event forum device preview">
-            <div className={styles.header}>
-                <p className={styles.sub}>
-                    Every ticket unlocks a live event forum for organizer updates, crowd chat and a shared media wall. It opens instantly in any phone or laptop browser with no app download.
-                </p>
-            </div>
-
             <div ref={stageRef} className={styles.stage}>
                 {/* Desktop browser preview (decorative duplicate of the phone screen). */}
                 <div className={styles.laptop} aria-hidden="true">
