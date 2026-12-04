@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import styles from './DevicePreview.module.css';
 
 type ForumTab = 'updates' | 'chat' | 'media';
@@ -362,14 +362,6 @@ function MediaBody() {
     );
 }
 
-function clamp01(value: number) {
-    return Math.min(1, Math.max(0, value));
-}
-
-function easeOutCubic(t: number) {
-    return 1 - Math.pow(1 - t, 3);
-}
-
 /**
  * Homepage showcase pairing a 1:1 phone mockup of the Lynk-X event forum
  * (matching the marketing device demos) with a laptop browser preview of the
@@ -378,58 +370,7 @@ function easeOutCubic(t: number) {
 export default function DevicePreview() {
     const [activeTab, setActiveTab] = useState<ForumTab>('chat');
     const [bursts, setBursts] = useState<ReactionBurst[]>([]);
-    const stageRef = useRef<HTMLDivElement | null>(null);
     const burstCounterRef = useRef(0);
-
-    useEffect(() => {
-        const stage = stageRef.current;
-        if (!stage) return;
-
-        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            stage.style.setProperty('--stage-opacity', '1');
-            stage.style.setProperty('--laptop-p', '1');
-            stage.style.setProperty('--phone-p', '1');
-            return;
-        }
-
-        let rafId = 0;
-
-        const updateScrollProgress = () => {
-            rafId = 0;
-            const rect = stage.getBoundingClientRect();
-            const vh = window.innerHeight || 800;
-            const visiblePx = Math.max(0, Math.min(rect.bottom, vh) - Math.max(rect.top, 0));
-            const visibleRatio = rect.height > 0 ? visiblePx / rect.height : 0;
-            const isEnoughVisible = visibleRatio >= 0.30 || rect.top <= vh * 0.7;
-
-            const raw = clamp01((vh * 0.7 - rect.top) / (vh * 0.5));
-            const stageP = easeOutCubic(clamp01(raw / 0.33));
-            const laptopP = easeOutCubic(clamp01((raw - 0.33) / 0.33));
-            const phoneP = easeOutCubic(clamp01((raw - 0.66) / 0.34));
-
-            stage.style.setProperty('--stage-opacity', isEnoughVisible ? '1' : '0');
-            stage.style.setProperty('--laptop-opacity', laptopP.toFixed(4));
-            stage.style.setProperty('--phone-opacity', phoneP.toFixed(4));
-            stage.style.setProperty('--laptop-p', laptopP.toFixed(4));
-            stage.style.setProperty('--phone-p', phoneP.toFixed(4));
-        };
-
-        const onScroll = () => {
-            if (!rafId) {
-                rafId = window.requestAnimationFrame(updateScrollProgress);
-            }
-        };
-
-        updateScrollProgress();
-        window.addEventListener('scroll', onScroll, { passive: true });
-        window.addEventListener('resize', onScroll, { passive: true });
-
-        return () => {
-            if (rafId) window.cancelAnimationFrame(rafId);
-            window.removeEventListener('scroll', onScroll);
-            window.removeEventListener('resize', onScroll);
-        };
-    }, []);
 
     const handleReact = (emoji: string) => {
         const id = ++burstCounterRef.current;
@@ -442,7 +383,7 @@ export default function DevicePreview() {
 
     return (
         <section className={styles.section} aria-label="Event forum device preview">
-            <div ref={stageRef} className={styles.stage}>
+            <div className={styles.stage}>
                 {/* Desktop browser preview (decorative duplicate of the phone screen). */}
                 <div className={styles.laptop} aria-hidden="true">
                     <div className={styles.bezel}>

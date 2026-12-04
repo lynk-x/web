@@ -61,20 +61,20 @@ export default function Home() {
                     <p className={styles.subtitle}>
                         Create events, sell tickets and connect attendees in private event forums — all in the browser with no app download required.
                     </p>
+                    <div className={styles.ctaRow}>
+                        <Link href="/events" className={styles.btnPrimary}>
+                            Browse Events
+                        </Link>
+                        <Link href="/dashboard/organize" className={styles.btnSecondary}>
+                            Create an Event
+                        </Link>
+                    </div>
                 </section>
 
                 <DevicePreview />
                 <p className={styles.forumSummary}>
                     Every ticket unlocks a live event forum for organizer updates, crowd chat and a shared media wall. It opens instantly in any phone or laptop browser with no app download.
                 </p>
-                <div className={styles.ctaRow}>
-                    <Link href="/events" className={styles.btnPrimary}>
-                        Browse Events
-                    </Link>
-                    <Link href="/dashboard/organize" className={styles.btnSecondary}>
-                        Create an Event
-                    </Link>
-                </div>
 
                 <AudienceSwitcher />
             </div>
