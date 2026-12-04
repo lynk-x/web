@@ -181,7 +181,7 @@ function ForumScreen({ activeTab, onTabChange, bursts, onReact, focusable }: For
     );
 }
 
-/** Updates tab: slide-down push alert, category chips, pinned banner and organizer feed. */
+/** Updates tab: slide-down push alert, category chips and organizer feed. */
 function UpdatesBody() {
     return (
         <>
@@ -202,11 +202,6 @@ function UpdatesBody() {
                 <span className={styles.chip}>Urgent</span>
                 <span className={styles.chip}>Activity</span>
                 <span className={styles.chip}>Resources</span>
-            </div>
-
-            <div className={styles.infoBanner}>
-                <span aria-hidden="true">📌</span>
-                <span>Rooftop bar closes at 11PM — last orders 10:45...</span>
             </div>
 
             <div className={styles.feed}>
