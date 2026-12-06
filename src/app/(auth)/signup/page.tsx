@@ -13,8 +13,7 @@ import AuthPhoneInput, { DEFAULT_DIAL_CODE_COUNTRY } from '../AuthPhoneInput';
 import ReportIssueModal from '../ReportIssueModal';
 import styles from '../page.module.css';
 
-type SignupStage = 'details' | 'choose-channel' | 'verify-code';
-type OtpChannelChoice = 'email' | 'sms';
+type SignupStage = 'details' | 'verify-code';
 
 export default function SignupPage() {
     const router = useRouter();
@@ -28,7 +27,6 @@ export default function SignupPage() {
     const [phone, setPhone] = useState('');
     const [selectedCountry, setSelectedCountry] = useState<DialCodeCountry>(DEFAULT_DIAL_CODE_COUNTRY);
     const [normalizedPhone, setNormalizedPhone] = useState('');
-    const [channel, setChannel] = useState<OtpChannelChoice>('email');
     const [otpCode, setOtpCode] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isOAuthPending, setIsOAuthPending] = useState(false);
@@ -55,10 +53,10 @@ export default function SignupPage() {
     }, [resendCooldown]);
 
     /**
-     * Validates both email and country-aware phone number on the initial signup
-     * step, then opens the channel-selection prompt.
+     * Validates both email and country-aware phone number, then sends the
+     * verification code to the user's email (since Web Login is email-only).
      */
-    const handleContinue = (e: React.FormEvent) => {
+    const handleSendCode = async (e: React.FormEvent) => {
         e.preventDefault();
         const trimmedEmail = email.trim();
         if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
@@ -66,7 +64,7 @@ export default function SignupPage() {
             return;
         }
 
-        const e164 = normalizeToE164(phone, selectedCountry.phone_prefix, selectedCountry.phone_digits);
+        const e164 = normalizeToE164(phone, selectedCountry.phone_prefix, selectedCountry.phone_digits ?? undefined);
         if (!e164) {
             const digitCount = selectedCountry.phone_digits && selectedCountry.phone_digits > 0
                 ? selectedCountry.phone_digits
@@ -78,29 +76,14 @@ export default function SignupPage() {
         setFormError(null);
         setNotice(null);
         setNormalizedPhone(e164);
-        setStage('choose-channel');
-    };
-
-    /**
-     * Dispatches the one-time verification code to the user's chosen channel
-     * (email or SMS) and advances to code entry.
-     */
-    const handleSendCode = async (selectedChannel: OtpChannelChoice) => {
-        const target = selectedChannel === 'email' ? email.trim() : normalizedPhone;
-        setFormError(null);
         setIsSubmitting(true);
         try {
             const supabase = createClient();
-            const { error } = await supabase.auth.signInWithOtp(
-                selectedChannel === 'email'
-                    ? { email: target }
-                    : { phone: target, options: { channel: 'sms' } }
-            );
+            const { error } = await supabase.auth.signInWithOtp({ email: trimmedEmail });
             if (error) throw error;
 
-            setChannel(selectedChannel);
             setOtpCode('');
-            setNotice(`We sent a ${OTP_CODE_LENGTH}-digit code to ${target}.`);
+            setNotice(`We sent a ${OTP_CODE_LENGTH}-digit code to ${trimmedEmail}.`);
             setResendCooldown(30);
             setStage('verify-code');
         } catch (err: unknown) {
@@ -112,18 +95,14 @@ export default function SignupPage() {
 
     const handleResendCode = async () => {
         if (resendCooldown > 0) return;
-        const target = channel === 'email' ? email.trim() : normalizedPhone;
+        const trimmedEmail = email.trim();
         setFormError(null);
         setIsSubmitting(true);
         try {
             const supabase = createClient();
-            const { error } = await supabase.auth.signInWithOtp(
-                channel === 'email'
-                    ? { email: target }
-                    : { phone: target, options: { channel: 'sms' } }
-            );
+            const { error } = await supabase.auth.signInWithOtp({ email: trimmedEmail });
             if (error) throw error;
-            setNotice(`Sent a new code to ${target}.`);
+            setNotice(`Sent a new code to ${trimmedEmail}.`);
             setResendCooldown(30);
         } catch (err: unknown) {
             setFormError(getErrorMessage(err) || 'Failed to resend code.');
@@ -144,26 +123,24 @@ export default function SignupPage() {
         try {
             const supabase = createClient();
             const trimmedEmail = email.trim();
-            const { data, error } = await supabase.auth.verifyOtp(
-                channel === 'email'
-                    ? { email: trimmedEmail, token: otpCode.trim(), type: 'email' }
-                    : { phone: normalizedPhone, token: otpCode.trim(), type: 'sms' }
-            );
+            const { data, error } = await supabase.auth.verifyOtp({
+                email: trimmedEmail,
+                token: otpCode.trim(),
+                type: 'email',
+            });
             if (error) throw error;
 
             const { error: ensureError } = await supabase.schema('api').rpc('ensure_own_profile');
             if (ensureError) throw ensureError;
 
-            // Persist the secondary contact field best-effort so both email and
-            // standardized E.164 phone number are captured on the account.
-            if (channel === 'email' && data.user && normalizedPhone) {
+            // Persist the standardized E.164 phone number on the profile so it
+            // matches checkout and PWA phone records.
+            if (data.user && normalizedPhone) {
                 await supabase
                     .schema('api')
                     .from('v1_profiles')
                     .update({ phone_number: normalizedPhone })
                     .eq('id', data.user.id);
-            } else if (channel === 'sms' && trimmedEmail) {
-                await supabase.auth.updateUser({ email: trimmedEmail });
             }
 
             setNotice(null);
@@ -195,12 +172,10 @@ export default function SignupPage() {
 
             <h1 className={styles.title}>
                 {stage === 'details' && 'Create Account'}
-                {stage === 'choose-channel' && 'Send Verification Code'}
-                {stage === 'verify-code' && (channel === 'email' ? 'Confirm Your Email' : 'Confirm Your Phone')}
+                {stage === 'verify-code' && 'Confirm Your Email'}
             </h1>
             <p className={styles.subtitle}>
-                {stage === 'details' && "Let's get started — enter your email and phone number, no password needed."}
-                {stage === 'choose-channel' && 'Choose where you want us to send your one-time verification code.'}
+                {stage === 'details' && "Let's get started — we'll email you a code, no password needed."}
                 {stage === 'verify-code' && `Enter the ${OTP_CODE_LENGTH}-digit code we just sent you.`}
             </p>
 
@@ -217,7 +192,7 @@ export default function SignupPage() {
             )}
 
             {stage === 'details' && (
-                <form className={styles.form} onSubmit={handleContinue}>
+                <form className={styles.form} onSubmit={handleSendCode}>
                     <div className={styles.inputWrapper}>
                         <input
                             type="email"
@@ -235,45 +210,10 @@ export default function SignupPage() {
                         value={phone}
                         onChange={setPhone}
                     />
-                    <button type="submit" className={styles.signInBtn} disabled={isSubmitting}>
-                        Continue
+                    <button type="submit" className={styles.signInBtn} disabled={isSubmitting} aria-busy={isSubmitting}>
+                        {isSubmitting ? 'Sending...' : 'Send Code'}
                     </button>
                 </form>
-            )}
-
-            {stage === 'choose-channel' && (
-                <div className={styles.channelList}>
-                    <button
-                        type="button"
-                        className={styles.channelBtn}
-                        onClick={() => handleSendCode('email')}
-                        disabled={isSubmitting}
-                    >
-                        <span className={styles.channelLabel}>Send code to Email</span>
-                        <span className={styles.channelValue}>{email.trim()}</span>
-                    </button>
-                    <button
-                        type="button"
-                        className={styles.channelBtn}
-                        onClick={() => handleSendCode('sms')}
-                        disabled={isSubmitting}
-                    >
-                        <span className={styles.channelLabel}>Send code to Phone (SMS)</span>
-                        <span className={styles.channelValue}>{normalizedPhone}</span>
-                    </button>
-                    <button
-                        type="button"
-                        className={styles.toggleButton}
-                        onClick={() => {
-                            setFormError(null);
-                            setStage('details');
-                        }}
-                        disabled={isSubmitting}
-                        style={{ alignSelf: 'center', marginTop: 4 }}
-                    >
-                        Edit email or phone number
-                    </button>
-                </div>
             )}
 
             {stage === 'verify-code' && (
@@ -311,12 +251,12 @@ export default function SignupPage() {
                             setFormError(null);
                             setNotice(null);
                             setOtpCode('');
-                            setStage('choose-channel');
+                            setStage('details');
                         }}
                         disabled={isSubmitting}
                         style={{ alignSelf: 'center' }}
                     >
-                        Choose another delivery method
+                        Edit email or phone number
                     </button>
                 </form>
             )}
