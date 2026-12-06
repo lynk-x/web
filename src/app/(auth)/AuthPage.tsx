@@ -326,7 +326,7 @@ export default function AuthPage() {
             <ReportIssueModal
                 isOpen={isReportModalOpen}
                 onClose={() => setIsReportModalOpen(false)}
-                identifier={otpIdentifier.trim() || undefined}
+                identifier={email.trim() || undefined}
                 subject="Failed login (web)"
             />
         </div>
