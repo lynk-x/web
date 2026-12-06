@@ -10,6 +10,7 @@ import Skeleton from '@/components/public/shared/Skeleton';
 import Spinner from '@/components/shared/Spinner';
 import { useToast } from '@/components/ui/Toast';
 import { validateKenyanPhone, normalizeToE164 } from '@/utils/phone';
+import { formatMoney } from '@/utils/format';
 import CountryPhoneSelect, { DialCodeCountry } from '@/components/shared/CountryPhoneSelect';
 import { CheckoutSupportModal } from '@/components/public/modals/CheckoutSupportModal';
 import { SubscriptionPlan, SubscriptionPrice } from '@/components/public/checkout/types';
@@ -554,7 +555,7 @@ export const SubscriptionCheckoutView: React.FC = () => {
 
                                     <div className={styles.summaryItem}>
                                         <span>Subtotal</span>
-                                        <span>{activePrice ? `${activePrice.currency} ${baseAmount.toLocaleString()}` : '—'}</span>
+                                        <span>{activePrice ? formatMoney(baseAmount, activePrice.currency) : '—'}</span>
                                     </div>
 
                                     {/* ── Promo Code Section ────────────────────────── */}
@@ -564,12 +565,12 @@ export const SubscriptionCheckoutView: React.FC = () => {
                                                 <span>
                                                     Promo: {appliedPromo.code}
                                                     {appliedPromo.type === 'percent' && ` (-${appliedPromo.value}%)`}
-                                                    {appliedPromo.type === 'fixed' && ` (-${activePrice?.currency} ${appliedPromo.value})`}
+                                                    {appliedPromo.type === 'fixed' && ` (-${formatMoney(appliedPromo.value, activePrice?.currency || 'USD')})`}
                                                     {appliedPromo.type === 'free_entry' && ` (Free)`}
                                                 </span>
                                                 <button onClick={handleRemovePromo} className={styles.removePromoBtn}>Remove</button>
                                             </div>
-                                            <span>-{activePrice?.currency} {appliedPromo.discount.toLocaleString()}</span>
+                                            <span>-{formatMoney(appliedPromo.discount, activePrice?.currency || 'USD')}</span>
                                         </div>
                                     ) : (
                                         <div className={styles.promoContainer}>
@@ -588,7 +589,7 @@ export const SubscriptionCheckoutView: React.FC = () => {
                                     <div className={styles.total}>
                                         <span>Total</span>
                                         <span>
-                                            {activePrice ? `${activePrice.currency} ${finalAmount.toLocaleString()}` : '—'}
+                                            {activePrice ? formatMoney(finalAmount, activePrice.currency) : '—'}
                                         </span>
                                     </div>
                                 </>
@@ -749,7 +750,7 @@ export const SubscriptionCheckoutView: React.FC = () => {
                                         : activePrice
                                             ? finalAmount === 0
                                                 ? 'Activate Free Subscription'
-                                                : `Confirm & Pay ${activePrice.currency} ${finalAmount.toLocaleString()}`
+                                                : `Confirm & Pay ${formatMoney(finalAmount, activePrice.currency)}`
                                             : 'Select a Plan'}
                                 </button>
                             )}

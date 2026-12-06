@@ -20,6 +20,18 @@ export function formatString(str: string): string {
 }
 
 /**
+ * Formats a monetary amount with its currency code and two decimal places.
+ *
+ * @example formatMoney(199, 'KES') // "KES 199.00"
+ */
+export function formatMoney(amount: number, currency: string): string {
+    return `${currency} ${amount.toLocaleString('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    })}`;
+}
+
+/**
  * Formats a numeric amount as a USD currency string.
  *
  * @example formatCurrency(1234.5)   // "$1,234.50"

@@ -56,7 +56,7 @@ export default function EventForm({ initialData, pageTitle, submitBtnText, onSub
     const { activeAccount } = useOrganization();
     const { confirm: confirmModal, ConfirmDialog } = useConfirmModal();
     const { status: onboardingStatus } = useOrganizerOnboarding(activeAccount?.id);
-    const { timezones, isLoading: isLoadingTimezones } = useTimezones();
+    const { groups: timezoneGroups, timezones, isLoading: isLoadingTimezones } = useTimezones();
 
     useEffect(() => {
         preloadEmbeddingModel();
@@ -492,8 +492,12 @@ export default function EventForm({ initialData, pageTitle, submitBtnText, onSub
                                             {formData.timezone && !timezones.some(tz => tz.value === formData.timezone) && (
                                                 <option value={formData.timezone}>{formData.timezone}</option>
                                             )}
-                                            {timezones.map(tz => (
-                                                <option key={tz.value} value={tz.value}>{tz.label}</option>
+                                            {timezoneGroups.map(group => (
+                                                <optgroup key={group.region} label={group.label}>
+                                                    {group.options.map(tz => (
+                                                        <option key={`${group.region}-${tz.value}`} value={tz.value}>{tz.label}</option>
+                                                    ))}
+                                                </optgroup>
                                             ))}
                                         </>
                                     )}

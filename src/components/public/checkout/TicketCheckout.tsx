@@ -13,6 +13,7 @@ import CheckoutErrorView from '@/components/public/modals/CheckoutErrorView';
 import { useCart } from '@/context/CartContext';
 import { useToast } from '@/components/ui/Toast';
 import { validateKenyanPhone, normalizeToE164 } from '@/utils/phone';
+import { formatMoney } from '@/utils/format';
 import CountryPhoneSelect, { DialCodeCountry } from '@/components/shared/CountryPhoneSelect';
 import { CheckoutSupportModal } from '@/components/public/modals/CheckoutSupportModal';
 import { usePromoCode } from './usePromoCode';
@@ -626,7 +627,7 @@ export const TicketCheckoutView: React.FC = () => {
                                                     <Link href={`/event/${item.eventReference}`} className={styles.eventLink}>
                                                         {item.eventTitle}
                                                     </Link>
-                                                    <span>{item.currency} {(item.price * item.quantity).toLocaleString()}</span>
+                                                    <span>{formatMoney(item.price * item.quantity, item.currency)}</span>
                                                 </div>
                                                 <div className={styles.cartItemDetails}>
                                                     <span>{item.ticketType} &times; {item.quantity}</span>
@@ -647,7 +648,7 @@ export const TicketCheckoutView: React.FC = () => {
 
                                     <div className={styles.summaryItem}>
                                         <span>Subtotal</span>
-                                        <span>{currency} {subtotal.toLocaleString()}</span>
+                                        <span>{formatMoney(subtotal, currency)}</span>
                                     </div>
 
 
@@ -657,12 +658,12 @@ export const TicketCheckoutView: React.FC = () => {
                                                 <span>
                                                     Promo: {appliedPromo.code} 
                                                     {appliedPromo.type === 'percent' && ` (-${appliedPromo.value}%)`}
-                                                    {appliedPromo.type === 'fixed' && ` (-${currency} ${appliedPromo.value})`}
+                                                    {appliedPromo.type === 'fixed' && ` (-${formatMoney(appliedPromo.value, currency)})`}
                                                     {appliedPromo.type === 'free_entry' && ` (Free)`}
                                                 </span>
                                                 <button onClick={handleRemovePromo} className={styles.removePromoBtn}>Remove</button>
                                             </div>
-                                            <span>-{currency} {appliedPromo.discount.toLocaleString()}</span>
+                                            <span>-{formatMoney(appliedPromo.discount, currency)}</span>
                                         </div>
                                     ) : (
                                         <div className={styles.promoContainer}>
@@ -680,7 +681,7 @@ export const TicketCheckoutView: React.FC = () => {
 
                                     <div className={styles.total}>
                                         <span>Total</span>
-                                        <span>{currency} {total.toLocaleString()}</span>
+                                        <span>{formatMoney(total, currency)}</span>
                                     </div>
                                 </>
                             )}
@@ -820,7 +821,7 @@ export const TicketCheckoutView: React.FC = () => {
                                     {isSubmitting ? 'Processing…' : (
                                         total === 0
                                             ? 'Confirm Reservation'
-                                            : `Confirm & Pay ${currency} ${total.toLocaleString()}`
+                                            : `Confirm & Pay ${formatMoney(total, currency)}`
                                     )}
                                 </button>
                             )}
