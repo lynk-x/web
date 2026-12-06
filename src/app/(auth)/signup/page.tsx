@@ -7,10 +7,14 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { createClient } from '@/utils/supabase/client';
 import { getErrorMessage } from '@/utils/error';
 import { OTP_CODE_LENGTH } from '@/utils/otp';
+import { normalizeToE164 } from '@/utils/phone';
+import type { DialCodeCountry } from '@/components/shared/CountryPhoneSelect';
+import AuthPhoneInput, { DEFAULT_DIAL_CODE_COUNTRY } from '../AuthPhoneInput';
 import ReportIssueModal from '../ReportIssueModal';
 import styles from '../page.module.css';
 
-type SignupStage = 'email' | 'email-code';
+type SignupStage = 'details' | 'choose-channel' | 'verify-code';
+type OtpChannelChoice = 'email' | 'sms';
 
 export default function SignupPage() {
     const router = useRouter();
@@ -19,9 +23,13 @@ export default function SignupPage() {
     const nextQuery = next ? `?next=${encodeURIComponent(next)}` : '';
 
     const [isCheckingSession, setIsCheckingSession] = useState(true);
-    const [stage, setStage] = useState<SignupStage>('email');
+    const [stage, setStage] = useState<SignupStage>('details');
     const [email, setEmail] = useState(searchParams.get('email') || '');
-    const [emailCode, setEmailCode] = useState('');
+    const [phone, setPhone] = useState('');
+    const [selectedCountry, setSelectedCountry] = useState<DialCodeCountry>(DEFAULT_DIAL_CODE_COUNTRY);
+    const [normalizedPhone, setNormalizedPhone] = useState('');
+    const [channel, setChannel] = useState<OtpChannelChoice>('email');
+    const [otpCode, setOtpCode] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isOAuthPending, setIsOAuthPending] = useState(false);
     const [formError, setFormError] = useState<string | null>(null);
@@ -46,23 +54,55 @@ export default function SignupPage() {
         return () => clearTimeout(timer);
     }, [resendCooldown]);
 
-    const handleSendEmailCode = async (e: React.FormEvent) => {
+    /**
+     * Validates both email and country-aware phone number on the initial signup
+     * step, then opens the channel-selection prompt.
+     */
+    const handleContinue = (e: React.FormEvent) => {
         e.preventDefault();
-        if (!email.trim()) {
-            setFormError('Please enter an email address.');
+        const trimmedEmail = email.trim();
+        if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+            setFormError('Please enter a valid email address.');
+            return;
+        }
+
+        const e164 = normalizeToE164(phone, selectedCountry.phone_prefix, selectedCountry.phone_digits);
+        if (!e164) {
+            const digitCount = selectedCountry.phone_digits && selectedCountry.phone_digits > 0
+                ? selectedCountry.phone_digits
+                : '9';
+            setFormError(`Please enter a valid ${selectedCountry.display_name} phone number (${digitCount} digits).`);
             return;
         }
 
         setFormError(null);
+        setNotice(null);
+        setNormalizedPhone(e164);
+        setStage('choose-channel');
+    };
+
+    /**
+     * Dispatches the one-time verification code to the user's chosen channel
+     * (email or SMS) and advances to code entry.
+     */
+    const handleSendCode = async (selectedChannel: OtpChannelChoice) => {
+        const target = selectedChannel === 'email' ? email.trim() : normalizedPhone;
+        setFormError(null);
         setIsSubmitting(true);
         try {
             const supabase = createClient();
-            const { error } = await supabase.auth.signInWithOtp({ email: email.trim() });
+            const { error } = await supabase.auth.signInWithOtp(
+                selectedChannel === 'email'
+                    ? { email: target }
+                    : { phone: target, options: { channel: 'sms' } }
+            );
             if (error) throw error;
 
-            setNotice(`We sent a ${OTP_CODE_LENGTH}-digit code to ${email.trim()}.`);
+            setChannel(selectedChannel);
+            setOtpCode('');
+            setNotice(`We sent a ${OTP_CODE_LENGTH}-digit code to ${target}.`);
             setResendCooldown(30);
-            setStage('email-code');
+            setStage('verify-code');
         } catch (err: unknown) {
             setFormError(getErrorMessage(err) || 'Failed to send verification code.');
         } finally {
@@ -70,15 +110,20 @@ export default function SignupPage() {
         }
     };
 
-    const handleResendEmailCode = async () => {
+    const handleResendCode = async () => {
         if (resendCooldown > 0) return;
+        const target = channel === 'email' ? email.trim() : normalizedPhone;
         setFormError(null);
         setIsSubmitting(true);
         try {
             const supabase = createClient();
-            const { error } = await supabase.auth.signInWithOtp({ email: email.trim() });
+            const { error } = await supabase.auth.signInWithOtp(
+                channel === 'email'
+                    ? { email: target }
+                    : { phone: target, options: { channel: 'sms' } }
+            );
             if (error) throw error;
-            setNotice(`Sent a new code to ${email.trim()}.`);
+            setNotice(`Sent a new code to ${target}.`);
             setResendCooldown(30);
         } catch (err: unknown) {
             setFormError(getErrorMessage(err) || 'Failed to resend code.');
@@ -87,9 +132,9 @@ export default function SignupPage() {
         }
     };
 
-    const handleVerifyEmailCode = async (e: React.FormEvent) => {
+    const handleVerifyCode = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!emailCode.trim()) {
+        if (!otpCode.trim()) {
             setFormError('Please enter the code.');
             return;
         }
@@ -98,18 +143,31 @@ export default function SignupPage() {
         setIsSubmitting(true);
         try {
             const supabase = createClient();
-            const { error } = await supabase.auth.verifyOtp({
-                email: email.trim(),
-                token: emailCode.trim(),
-                type: 'email',
-            });
+            const trimmedEmail = email.trim();
+            const { data, error } = await supabase.auth.verifyOtp(
+                channel === 'email'
+                    ? { email: trimmedEmail, token: otpCode.trim(), type: 'email' }
+                    : { phone: normalizedPhone, token: otpCode.trim(), type: 'sms' }
+            );
             if (error) throw error;
 
             const { error: ensureError } = await supabase.schema('api').rpc('ensure_own_profile');
             if (ensureError) throw ensureError;
 
+            // Persist the secondary contact field best-effort so both email and
+            // standardized E.164 phone number are captured on the account.
+            if (channel === 'email' && data.user && normalizedPhone) {
+                await supabase
+                    .schema('api')
+                    .from('v1_profiles')
+                    .update({ phone_number: normalizedPhone })
+                    .eq('id', data.user.id);
+            } else if (channel === 'sms' && trimmedEmail) {
+                await supabase.auth.updateUser({ email: trimmedEmail });
+            }
+
             setNotice(null);
-            setEmailCode('');
+            setOtpCode('');
             router.push(next || '/dashboard');
         } catch (err: unknown) {
             setFormError(getErrorMessage(err) || 'Invalid or expired code. Please try again.');
@@ -136,12 +194,14 @@ export default function SignupPage() {
             </div>
 
             <h1 className={styles.title}>
-                {stage === 'email' && 'Create Account'}
-                {stage === 'email-code' && 'Confirm Your Email'}
+                {stage === 'details' && 'Create Account'}
+                {stage === 'choose-channel' && 'Send Verification Code'}
+                {stage === 'verify-code' && (channel === 'email' ? 'Confirm Your Email' : 'Confirm Your Phone')}
             </h1>
             <p className={styles.subtitle}>
-                {stage === 'email' && "Let's get started — we'll email you a code, no password needed."}
-                {stage === 'email-code' && `Enter the ${OTP_CODE_LENGTH}-digit code we just sent you.`}
+                {stage === 'details' && "Let's get started — enter your email and phone number, no password needed."}
+                {stage === 'choose-channel' && 'Choose where you want us to send your one-time verification code.'}
+                {stage === 'verify-code' && `Enter the ${OTP_CODE_LENGTH}-digit code we just sent you.`}
             </p>
 
             {formError && (
@@ -156,8 +216,8 @@ export default function SignupPage() {
                 </div>
             )}
 
-            {stage === 'email' && (
-                <form className={styles.form} onSubmit={handleSendEmailCode}>
+            {stage === 'details' && (
+                <form className={styles.form} onSubmit={handleContinue}>
                     <div className={styles.inputWrapper}>
                         <input
                             type="email"
@@ -169,21 +229,62 @@ export default function SignupPage() {
                             autoFocus
                         />
                     </div>
-                    <button type="submit" className={styles.signInBtn} disabled={isSubmitting} aria-busy={isSubmitting}>
-                        {isSubmitting ? 'Sending...' : 'Send Code'}
+                    <AuthPhoneInput
+                        country={selectedCountry}
+                        onCountryChange={setSelectedCountry}
+                        value={phone}
+                        onChange={setPhone}
+                    />
+                    <button type="submit" className={styles.signInBtn} disabled={isSubmitting}>
+                        Continue
                     </button>
                 </form>
             )}
 
-            {stage === 'email-code' && (
-                <form className={styles.form} onSubmit={handleVerifyEmailCode}>
+            {stage === 'choose-channel' && (
+                <div className={styles.channelList}>
+                    <button
+                        type="button"
+                        className={styles.channelBtn}
+                        onClick={() => handleSendCode('email')}
+                        disabled={isSubmitting}
+                    >
+                        <span className={styles.channelLabel}>Send code to Email</span>
+                        <span className={styles.channelValue}>{email.trim()}</span>
+                    </button>
+                    <button
+                        type="button"
+                        className={styles.channelBtn}
+                        onClick={() => handleSendCode('sms')}
+                        disabled={isSubmitting}
+                    >
+                        <span className={styles.channelLabel}>Send code to Phone (SMS)</span>
+                        <span className={styles.channelValue}>{normalizedPhone}</span>
+                    </button>
+                    <button
+                        type="button"
+                        className={styles.toggleButton}
+                        onClick={() => {
+                            setFormError(null);
+                            setStage('details');
+                        }}
+                        disabled={isSubmitting}
+                        style={{ alignSelf: 'center', marginTop: 4 }}
+                    >
+                        Edit email or phone number
+                    </button>
+                </div>
+            )}
+
+            {stage === 'verify-code' && (
+                <form className={styles.form} onSubmit={handleVerifyCode}>
                     <div className={styles.inputWrapper}>
                         <input
                             type="text"
                             inputMode="numeric"
                             maxLength={OTP_CODE_LENGTH}
-                            value={emailCode}
-                            onChange={(e) => setEmailCode(e.target.value)}
+                            value={otpCode}
+                            onChange={(e) => setOtpCode(e.target.value)}
                             placeholder={'0'.repeat(OTP_CODE_LENGTH)}
                             className={styles.input}
                             style={{ textAlign: 'center', letterSpacing: '4px', fontFamily: 'monospace' }}
@@ -197,16 +298,30 @@ export default function SignupPage() {
                     <button
                         type="button"
                         className={styles.toggleButton}
-                        onClick={handleResendEmailCode}
+                        onClick={handleResendCode}
                         disabled={isSubmitting || resendCooldown > 0}
                         style={{ alignSelf: 'center' }}
                     >
                         {resendCooldown > 0 ? `Resend code (${resendCooldown}s)` : 'Resend code'}
                     </button>
+                    <button
+                        type="button"
+                        className={styles.toggleButton}
+                        onClick={() => {
+                            setFormError(null);
+                            setNotice(null);
+                            setOtpCode('');
+                            setStage('choose-channel');
+                        }}
+                        disabled={isSubmitting}
+                        style={{ alignSelf: 'center' }}
+                    >
+                        Choose another delivery method
+                    </button>
                 </form>
             )}
 
-            {stage === 'email' && (
+            {stage === 'details' && (
                 <>
                     <div className={styles.divider}>Or sign up with</div>
 

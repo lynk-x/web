@@ -20,6 +20,7 @@ import { usePromoCode } from './usePromoCode';
 import { usePaymentProviders } from './usePaymentProviders';
 import { PaymentMethodSelector } from './PaymentMethodSelector';
 import { PromoCodeInput } from './PromoCodeInput';
+import { ContactPhoneInput } from './ContactPhoneInput';
 
 /** Thrown only when the mpesa-stk-push invocation fails at the transport level (never got a response), not for business-logic rejections the function itself returns. */
 class FunctionTransportError extends Error {}
@@ -726,18 +727,13 @@ export const TicketCheckoutView: React.FC = () => {
                                         {formErrors.email && <span className={styles.errorText}>{formErrors.email}</span>}
                                     </div>
 
-                                    <div className={styles.formGroup} id="checkout-phone-field">
-                                        <label className={styles.label}>Phone Number</label>
-                                        <input
-                                            type="tel"
-                                            name="phone"
-                                            value={formData.phone}
-                                            onChange={handleInputChange}
-                                            className={`${styles.input} ${formErrors.phone ? styles.inputError : ''}`}
-                                            placeholder="700 000 000"
-                                        />
-                                        {formErrors.phone && <span className={styles.errorText}>{formErrors.phone}</span>}
-                                    </div>
+                                    <ContactPhoneInput
+                                        value={formData.phone}
+                                        onChange={handleInputChange}
+                                        phonePrefix={contactPhoneCountry.phone_prefix}
+                                        phoneDigits={contactPhoneCountry.phone_digits}
+                                        error={formErrors.phone}
+                                    />
                                 </>
                             )}
                         </section>

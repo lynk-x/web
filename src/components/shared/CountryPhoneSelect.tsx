@@ -66,7 +66,7 @@ export default function CountryPhoneSelect({
             {countries.length === 0 && <option value="">{isLoading ? 'Loading…' : 'Select country'}</option>}
             {countries.map((country) => (
                 <option key={country.code} value={country.code}>
-                    {country.phone_prefix} ({country.code})
+                    {country.code} ({country.phone_prefix})
                 </option>
             ))}
         </select>

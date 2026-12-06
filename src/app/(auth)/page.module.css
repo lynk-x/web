@@ -208,3 +208,137 @@
     display: flex;
     pointer-events: none;
 }
+
+.modeTabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    width: 100%;
+    max-width: 360px;
+    padding: 4px;
+    border-radius: 12px;
+    background-color: rgba(255, 255, 255, 0.1);
+    margin-bottom: var(--spacing-lg);
+}
+
+.modeTab {
+    padding: 10px 12px;
+    border-radius: 9px;
+    border: none;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.75);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s, color 0.15s;
+}
+
+.modeTab:hover {
+    color: #ffffff;
+}
+
+.modeTabActive {
+    background-color: #00FF00;
+    color: #000000;
+}
+
+.modeTabActive:hover {
+    color: #000000;
+}
+
+.phoneRow {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+}
+
+.countrySelect {
+    flex: 0 0 auto;
+    padding: 16px 10px;
+    border-radius: 12px;
+    background-color: #ffffff;
+    border: none;
+    color: #000000;
+    font-size: 14px;
+    font-weight: 600;
+    outline: none;
+    cursor: pointer;
+}
+
+.phoneInputGroup {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    background-color: #ffffff;
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.phonePrefix {
+    padding: 0 8px 0 14px;
+    color: rgba(0, 0, 0, 0.65);
+    font-size: 16px;
+    font-weight: 600;
+    user-select: none;
+    white-space: nowrap;
+}
+
+.phoneInput {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 16px 16px 16px 4px;
+    border: none;
+    background: transparent;
+    color: #000000;
+    font-size: 16px;
+    outline: none;
+}
+
+.phoneInput::placeholder {
+    color: rgba(0, 0, 0, 0.45);
+}
+
+.channelList {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    max-width: 360px;
+}
+
+.channelBtn {
+    width: 100%;
+    padding: 14px 16px;
+    border-radius: 12px;
+    background-color: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    color: #ffffff;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    transition: border-color 0.15s, background-color 0.15s;
+}
+
+.channelBtn:hover:not(:disabled) {
+    border-color: #00FF00;
+    background-color: rgba(0, 255, 0, 0.08);
+}
+
+.channelBtn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.channelLabel {
+    font-size: 15px;
+    font-weight: 600;
+    color: #ffffff;
+}
+
+.channelValue {
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.7);
+}

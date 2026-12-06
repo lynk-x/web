@@ -5,7 +5,6 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { createClient } from '@/utils/supabase/client';
-import { normalizeToE164 } from '@/utils/phone';
 import { getErrorMessage } from '@/utils/error';
 import { OTP_CODE_LENGTH } from '@/utils/otp';
 import ReportIssueModal from './ReportIssueModal';
@@ -14,10 +13,9 @@ import styles from './page.module.css';
 type OtpStage = 'request' | 'verify';
 
 /**
- * Login view — one-time-code sign-in (email or phone) and Google OAuth SSO.
+ * Login view — email one-time-code sign-in and Google OAuth SSO.
  * Password sign-in was retired once every signup path started guaranteeing
- * an email on file, which is all OTP login needs. A legacy account still
- * missing email can add one voluntarily from /account. Sign-up lives at
+ * an email on file, which is all OTP login needs. Sign-up lives at
  * /signup (see signup/page.tsx).
  */
 export default function AuthPage() {
@@ -37,7 +35,7 @@ export default function AuthPage() {
     const [isReportModalOpen, setIsReportModalOpen] = useState(false);
 
     const [otpStage, setOtpStage] = useState<OtpStage>('request');
-    const [otpIdentifier, setOtpIdentifier] = useState('');
+    const [email, setEmail] = useState('');
     const [otpCode, setOtpCode] = useState('');
     const [otpResendCooldown, setOtpResendCooldown] = useState(0);
 
@@ -74,25 +72,29 @@ export default function AuthPage() {
         router.push(next || '/dashboard');
     };
 
+    const getValidatedEmail = (): string | null => {
+        const trimmed = email.trim();
+        if (!trimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+            setFormError('Please enter a valid email address.');
+            return null;
+        }
+        return trimmed;
+    };
+
     const handleRequestOtp = async (e: React.FormEvent) => {
         e.preventDefault();
-        const trimmed = otpIdentifier.trim();
-        if (!trimmed) {
-            setFormError('Please enter an email address or phone number.');
-            return;
-        }
+        const trimmedEmail = getValidatedEmail();
+        if (!trimmedEmail) return;
 
         setFormError(null);
         setNoAccountFound(false);
         setIsSubmitting(true);
         try {
             const supabase = createClient();
-            const isEmailIdentifier = trimmed.includes('@');
-            const { error } = await supabase.auth.signInWithOtp(
-                isEmailIdentifier
-                    ? { email: trimmed, options: { shouldCreateUser: false } }
-                    : { phone: normalizeToE164(trimmed, '+254') || trimmed, options: { shouldCreateUser: false } }
-            );
+            const { error } = await supabase.auth.signInWithOtp({
+                email: trimmedEmail,
+                options: { shouldCreateUser: false },
+            });
 
             if (error) throw error;
 
@@ -102,7 +104,7 @@ export default function AuthPage() {
             if (err instanceof Error && err.message.includes('Signups not allowed for otp')) {
                 setNoAccountFound(true);
             } else {
-                setFormError(getErrorMessage(err) || 'Failed to send a one-time code. Please check the details and try again.');
+                setFormError(getErrorMessage(err) || 'Failed to send a one-time code. Please check your email and try again.');
             }
         } finally {
             setIsSubmitting(false);
@@ -111,17 +113,17 @@ export default function AuthPage() {
 
     const handleResendOtp = async () => {
         if (otpResendCooldown > 0) return;
-        const trimmed = otpIdentifier.trim();
+        const trimmedEmail = getValidatedEmail();
+        if (!trimmedEmail) return;
+
         setIsSubmitting(true);
         setFormError(null);
         try {
             const supabase = createClient();
-            const isEmailIdentifier = trimmed.includes('@');
-            const { error } = await supabase.auth.signInWithOtp(
-                isEmailIdentifier
-                    ? { email: trimmed, options: { shouldCreateUser: false } }
-                    : { phone: normalizeToE164(trimmed, '+254') || trimmed, options: { shouldCreateUser: false } }
-            );
+            const { error } = await supabase.auth.signInWithOtp({
+                email: trimmedEmail,
+                options: { shouldCreateUser: false },
+            });
             if (error) throw error;
             setOtpResendCooldown(30);
         } catch (err: unknown) {
@@ -133,7 +135,9 @@ export default function AuthPage() {
 
     const handleVerifyOtp = async (e: React.FormEvent) => {
         e.preventDefault();
-        const trimmed = otpIdentifier.trim();
+        const trimmedEmail = getValidatedEmail();
+        if (!trimmedEmail) return;
+
         const code = otpCode.trim();
         if (!code) {
             setFormError('Please enter the code.');
@@ -144,12 +148,11 @@ export default function AuthPage() {
         setIsSubmitting(true);
         try {
             const supabase = createClient();
-            const isEmailIdentifier = trimmed.includes('@');
-            const { error } = await supabase.auth.verifyOtp(
-                isEmailIdentifier
-                    ? { email: trimmed, token: code, type: 'email' }
-                    : { phone: normalizeToE164(trimmed, '+254') || trimmed, token: code, type: 'sms' }
-            );
+            const { error } = await supabase.auth.verifyOtp({
+                email: trimmedEmail,
+                token: code,
+                type: 'email',
+            });
 
             if (error) throw error;
 
@@ -183,15 +186,15 @@ export default function AuthPage() {
             <h1 className={styles.title}>Welcome Back</h1>
             <p className={styles.subtitle}>
                 {otpStage === 'request'
-                    ? "Enter your email or phone number and we'll send you a one-time code."
-                    : `Enter the ${OTP_CODE_LENGTH}-digit code sent to ${otpIdentifier}.`}
+                    ? "Enter your email address and we'll send you a one-time code."
+                    : `Enter the ${OTP_CODE_LENGTH}-digit code sent to ${email.trim()}.`}
             </p>
 
             {noAccountFound && (
                 <div style={{ color: 'var(--color-interface-error)', background: 'rgba(239,68,68,0.1)', padding: '12px', borderRadius: '8px', fontSize: '14px', textAlign: 'center', marginBottom: '16px' }}>
-                    We couldn&apos;t find an account for that {otpIdentifier.includes('@') ? 'email' : 'phone number'}.{' '}
+                    We couldn&apos;t find an account for that email.{' '}
                     <Link
-                        href={`/signup${otpIdentifier.includes('@') ? `?email=${encodeURIComponent(otpIdentifier.trim())}` : ''}${next ? `${otpIdentifier.includes('@') ? '&' : '?'}next=${encodeURIComponent(next)}` : ''}`}
+                        href={`/signup${email.trim() ? `?email=${encodeURIComponent(email.trim())}` : ''}${next ? `${email.trim() ? '&' : '?'}next=${encodeURIComponent(next)}` : ''}`}
                         style={{ color: 'var(--color-brand-primary)', textDecoration: 'underline', fontWeight: 600 }}
                     >
                         Create an account
@@ -216,13 +219,13 @@ export default function AuthPage() {
                 <form className={styles.form} onSubmit={handleRequestOtp}>
                     <div className={styles.inputWrapper}>
                         <input
-                            type="text"
-                            value={otpIdentifier}
+                            type="email"
+                            value={email}
                             onChange={(e) => {
-                                setOtpIdentifier(e.target.value);
+                                setEmail(e.target.value);
                                 if (noAccountFound) setNoAccountFound(false);
                             }}
-                            placeholder="Email or Phone Number"
+                            placeholder="Email Address"
                             className={styles.input}
                             required
                             autoFocus
@@ -268,7 +271,7 @@ export default function AuthPage() {
                             setOtpStage('request');
                         }}
                     >
-                        Use a different email or phone number
+                        Use a different email address
                     </button>
                 </form>
             )}

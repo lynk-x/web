@@ -18,6 +18,7 @@ import { usePromoCode } from './usePromoCode';
 import { usePaymentProviders } from './usePaymentProviders';
 import { PaymentMethodSelector } from './PaymentMethodSelector';
 import { PromoCodeInput } from './PromoCodeInput';
+import { ContactPhoneInput } from './ContactPhoneInput';
 
 /**
  * SubscriptionCheckoutView — Isolated checkout flow for Lynk-X Premium subscriptions.
@@ -637,18 +638,13 @@ export const SubscriptionCheckoutView: React.FC = () => {
                                         {formErrors.email && <span className={styles.errorText}>{formErrors.email}</span>}
                                     </div>
 
-                                    <div className={styles.formGroup} id="checkout-phone-field">
-                                        <label className={styles.label}>Phone Number</label>
-                                        <input
-                                            type="tel"
-                                            name="phone"
-                                            value={formData.phone}
-                                            onChange={handleInputChange}
-                                            className={`${styles.input} ${formErrors.phone ? styles.inputError : ''}`}
-                                            placeholder="700 000 000"
-                                        />
-                                        {formErrors.phone && <span className={styles.errorText}>{formErrors.phone}</span>}
-                                    </div>
+                                    <ContactPhoneInput
+                                        value={formData.phone}
+                                        onChange={handleInputChange}
+                                        phonePrefix={contactPhoneCountry.phone_prefix}
+                                        phoneDigits={contactPhoneCountry.phone_digits}
+                                        error={formErrors.phone}
+                                    />
                                 </>
                             )}
                         </section>
