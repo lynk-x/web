@@ -106,10 +106,20 @@ export const SubscriptionCheckoutView: React.FC = () => {
 
     const activePrice: SubscriptionPrice | null = useMemo(() => {
         if (!activePlan || !activePlan.subscription_prices?.length) return null;
-        // Prefer KES price, else first active price
-        const kesPrice = activePlan.subscription_prices.find(p => p.currency === 'KES' && p.is_active);
-        return kesPrice || activePlan.subscription_prices.find(p => p.is_active) || activePlan.subscription_prices[0];
-    }, [activePlan]);
+        const activePrices = activePlan.subscription_prices.filter(p => p.is_active);
+        const pool = activePrices.length > 0 ? activePrices : activePlan.subscription_prices;
+
+        // 1. Exact country match (e.g. KE -> KES, NG -> NGN, GH -> GHS, ZA -> ZAR)
+        const countryMatch = pool.find(p => p.country_code === contactPhoneCountry.code);
+        if (countryMatch) return countryMatch;
+
+        // 2. Global USD fallback (country_code IS NULL) for all other countries
+        const globalUsd = pool.find(p => !p.country_code && p.currency === 'USD');
+        if (globalUsd) return globalUsd;
+
+        // 3. Any USD or first active price
+        return pool.find(p => p.currency === 'USD') || pool[0];
+    }, [activePlan, contactPhoneCountry.code]);
 
     // Derived payment amounts with promo discount
     const baseAmount = activePrice?.amount || 0;

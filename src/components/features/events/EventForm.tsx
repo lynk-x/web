@@ -16,6 +16,7 @@ import styles from './EventForm.module.css';
 import CloseButton from '@/components/shared/CloseButton';
 import TicketTierManager from './TicketTierManager';
 import { useEventForm, type EventFormTab } from '@/hooks/useEventForm';
+import { useTimezones } from '@/hooks/useTimezones';
 import type { OrganizerEventFormData as EventData } from '@/types/organize';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirmModal } from '@/hooks/useConfirmModal';
@@ -55,6 +56,7 @@ export default function EventForm({ initialData, pageTitle, submitBtnText, onSub
     const { activeAccount } = useOrganization();
     const { confirm: confirmModal, ConfirmDialog } = useConfirmModal();
     const { status: onboardingStatus } = useOrganizerOnboarding(activeAccount?.id);
+    const { timezones, isLoading: isLoadingTimezones } = useTimezones();
 
     useEffect(() => {
         preloadEmbeddingModel();
@@ -480,19 +482,21 @@ export default function EventForm({ initialData, pageTitle, submitBtnText, onSub
                                     name="timezone"
                                     className={styles.selectInput}
                                     value={formData.timezone}
+                                    disabled={isLoadingTimezones}
                                     onChange={(e) => setFormData(prev => ({ ...prev, timezone: e.target.value }))}
                                 >
-                                    <option value="Etc/UTC">UTC (Universal Coordinated Time)</option>
-                                    <option value="Africa/Nairobi">Africa/Nairobi (EAT)</option>
-                                    <option value="Africa/Lagos">Africa/Lagos (WAT)</option>
-                                    <option value="Africa/Johannesburg">Africa/Johannesburg (SAST)</option>
-                                    <option value="Europe/London">Europe/London (GMT/BST)</option>
-                                    <option value="Europe/Paris">Europe/Paris (CET/CEST)</option>
-                                    <option value="America/New_York">America/New_York (EST/EDT)</option>
-                                    <option value="America/Los_Angeles">America/Los_Angeles (PST/PDT)</option>
-                                    <option value="Asia/Dubai">Asia/Dubai (GST)</option>
-                                    <option value="Asia/Tokyo">Asia/Tokyo (JST)</option>
-                                    <option value="Australia/Sydney">Australia/Sydney (AEST/AEDT)</option>
+                                    {isLoadingTimezones ? (
+                                        <option value={formData.timezone || 'Etc/UTC'}>Loading timezones...</option>
+                                    ) : (
+                                        <>
+                                            {formData.timezone && !timezones.some(tz => tz.value === formData.timezone) && (
+                                                <option value={formData.timezone}>{formData.timezone}</option>
+                                            )}
+                                            {timezones.map(tz => (
+                                                <option key={tz.value} value={tz.value}>{tz.label}</option>
+                                            ))}
+                                        </>
+                                    )}
                                 </select>
                                 <p style={{ fontSize: '11px', opacity: 0.5, marginTop: '8px' }}>
                                     All attendees will see times relative to this timezone.

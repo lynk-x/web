@@ -1,6 +1,6 @@
 "use client";
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import styles from '@/components/features/events/EventForm.module.css';
 import { useCurrencies } from '@/hooks/useCurrencies';
 
@@ -16,6 +16,15 @@ export const CurrencySelector: React.FC<CurrencySelectorProps> = ({
     className 
 }) => {
     const { currencies, isLoading } = useCurrencies();
+
+    // If the account's default currency (e.g. UGX, TZS, GBP) is not yet backed by
+    // an inbound payment provider, fall back to USD (or the first supported currency).
+    useEffect(() => {
+        if (!isLoading && currencies.length > 0 && !currencies.some(c => c.code === value)) {
+            const fallback = currencies.find(c => c.code === 'USD')?.code || currencies[0].code;
+            onChange(fallback);
+        }
+    }, [isLoading, currencies, value, onChange]);
 
     return (
         <select
@@ -33,9 +42,6 @@ export const CurrencySelector: React.FC<CurrencySelectorProps> = ({
             )}
             {!isLoading && currencies.length === 0 && (
                 <option value="KES">KES - Kenyan Shilling</option>
-            )}
-            {!isLoading && currencies.length > 0 && !currencies.some(c => c.code === value) && value && (
-                <option value={value}>{value}</option>
             )}
         </select>
     );

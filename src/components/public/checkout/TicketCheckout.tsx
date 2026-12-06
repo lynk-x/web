@@ -451,7 +451,7 @@ export const TicketCheckoutView: React.FC = () => {
             } else if (paymentMethod === 'paystack') {
                 const contactEmail = formData.email.trim().toLowerCase();
                 const contactPhone = formData.phone
-                    ? (normalizeToE164(formData.phone, contactPhoneCountry.code as any) || formData.phone)
+                    ? (normalizeToE164(formData.phone, contactPhoneCountry.phone_prefix, contactPhoneCountry.phone_digits ?? undefined) || formData.phone)
                     : undefined;
 
                 const { data, error: funcError } = await supabase.functions.invoke('paystack-initialize', {

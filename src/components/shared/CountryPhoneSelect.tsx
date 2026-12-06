@@ -41,7 +41,7 @@ export default function CountryPhoneSelect({
                     .select('code, display_name, phone_prefix, phone_digits')
                     .eq('is_active', true)
                     .not('phone_prefix', 'is', null)
-                    .order('display_name', { ascending: true });
+                    .order('code', { ascending: true });
                 if (error) throw error;
                 setCountries(data || []);
             } catch (err) {

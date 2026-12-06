@@ -36,7 +36,7 @@ export function PaymentMethodSelector({ providers, selectedMethod, onChange }: P
           </option>
         ))
       ) : (
-        <option value="mpesa">M-Pesa</option>
+        <option value="" disabled>No payment methods available for this currency</option>
       )}
     </select>
   );

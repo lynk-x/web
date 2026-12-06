@@ -19,27 +19,27 @@ export function useCurrencies() {
         const fetchCurrencies = async () => {
             setIsLoading(true);
             try {
+                // Only expose currencies backed by an approved inbound payment provider
+                // so organizers cannot create paid events in unsupported currencies.
                 const { data, error } = await supabase
                     .schema('api')
-                    .from('v1_countries')
-                    .select('currency, display_name')
-                    .eq('is_active', true)
+                    .from('v1_supported_paid_currencies')
+                    .select('currency')
                     .order('currency');
 
                 if (error) throw error;
                 if (data) {
-                    // Deduplicate currencies if multiple countries share the same currency
-                    const unique = data.reduce((acc: Currency[], current: any) => {
-                        if (!acc.find(c => c.code === current.currency)) {
-                            acc.push({
-                                code: current.currency,
-                                symbol: current.currency, // Since there is no currency_symbol
-                                country_name: current.display_name
-                            });
-                        }
-                        return acc;
-                    }, []);
-                    setCurrencies(unique);
+                    const displayNames = typeof Intl !== 'undefined' && 'DisplayNames' in Intl
+                        ? new Intl.DisplayNames(['en'], { type: 'currency' })
+                        : null;
+
+                    setCurrencies(
+                        data.map((row: { currency: string }) => ({
+                            code: row.currency,
+                            symbol: row.currency,
+                            country_name: displayNames?.of(row.currency) || row.currency,
+                        }))
+                    );
                 }
             } catch (err: any) {
                 setError(err.message || 'Failed to fetch currencies');
