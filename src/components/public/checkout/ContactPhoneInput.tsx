@@ -24,23 +24,26 @@ export function ContactPhoneInput({
   phoneDigits,
   error,
 }: ContactPhoneInputProps) {
+  const hasPrefix = Boolean(phonePrefix);
   const digitCount = phoneDigits && phoneDigits > 0 ? phoneDigits : 9;
-  const zeroPlaceholder = '0'.repeat(digitCount);
+  const placeholder = hasPrefix ? '0'.repeat(digitCount) : 'Phone Number';
 
   return (
     <div className={styles.formGroup} id="checkout-phone-field">
       <label className={styles.label}>Phone Number</label>
       <div className={`${styles.phoneInputGroup} ${error ? styles.phoneInputGroupError : ''}`}>
-        <span className={styles.phonePrefix} aria-hidden="true">
-          {phonePrefix}
-        </span>
+        {hasPrefix && (
+          <span className={styles.phonePrefix} aria-hidden="true">
+            {phonePrefix}
+          </span>
+        )}
         <input
           type="tel"
           name={name}
           value={value}
           onChange={onChange}
           className={styles.phoneInput}
-          placeholder={zeroPlaceholder}
+          placeholder={placeholder}
         />
       </div>
       {error && <span className={styles.errorText}>{error}</span>}

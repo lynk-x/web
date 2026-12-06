@@ -14,13 +14,14 @@ import { useCart } from '@/context/CartContext';
 import { useToast } from '@/components/ui/Toast';
 import { validateKenyanPhone, normalizeToE164 } from '@/utils/phone';
 import { formatMoney } from '@/utils/format';
-import CountryPhoneSelect, { DialCodeCountry } from '@/components/shared/CountryPhoneSelect';
+import CountryPhoneSelect, { DialCodeCountry, EMPTY_DIAL_CODE_COUNTRY } from '@/components/shared/CountryPhoneSelect';
 import { CheckoutSupportModal } from '@/components/public/modals/CheckoutSupportModal';
 import { usePromoCode } from './usePromoCode';
 import { usePaymentProviders } from './usePaymentProviders';
 import { PaymentMethodSelector } from './PaymentMethodSelector';
 import { PromoCodeInput } from './PromoCodeInput';
 import { ContactPhoneInput } from './ContactPhoneInput';
+import { loadSavedCheckoutContact, saveCheckoutContact } from './checkoutContactStorage';
 
 /** Thrown only when the mpesa-stk-push invocation fails at the transport level (never got a response), not for business-logic rejections the function itself returns. */
 class FunctionTransportError extends Error {}
@@ -98,9 +99,7 @@ export const TicketCheckoutView: React.FC = () => {
     // this (payment phone and the ticket-linking/contact phone must stay
     // independent, so paying with someone else's M-Pesa number never affects
     // whose account the tickets are findable under).
-    const [contactPhoneCountry, setContactPhoneCountry] = useState<DialCodeCountry>({
-        code: 'KE', display_name: 'Kenya', phone_prefix: '+254', phone_digits: 9,
-    });
+    const [contactPhoneCountry, setContactPhoneCountry] = useState<DialCodeCountry>(EMPTY_DIAL_CODE_COUNTRY);
 
     // Derived totals
     const subtotal = getCartTotal();
@@ -110,6 +109,17 @@ export const TicketCheckoutView: React.FC = () => {
     const { availableProviders: providers, paymentMethod, setPaymentMethod, loading: providersLoading } = usePaymentProviders(currency, supabase);
     const discountAmount = appliedPromo?.discount || 0;
     const total = Math.max(0, subtotal - discountAmount);
+
+    // Hydrate saved contact email & phone from localStorage (never auto-fills mpesaNumber)
+    useEffect(() => {
+        const saved = loadSavedCheckoutContact();
+        if (!saved.email && !saved.phone) return;
+        setFormData(prev => ({
+            ...prev,
+            email: prev.email || saved.email,
+            phone: prev.phone || saved.phone,
+        }));
+    }, []);
 
     // ── Init: restore payment state + fetch available payment providers ─
     useEffect(() => {
@@ -235,7 +245,9 @@ export const TicketCheckoutView: React.FC = () => {
         let ok = true;
 
         // Phone Number is required and must match the selected country's digit count
-        if (!formData.phone.trim() || !normalizeToE164(formData.phone, contactPhoneCountry.phone_prefix, contactPhoneCountry.phone_digits ?? undefined)) {
+        if (!contactPhoneCountry.code || !contactPhoneCountry.phone_prefix) {
+            errs.phone = 'Please select a country code'; ok = false;
+        } else if (!formData.phone.trim() || !normalizeToE164(formData.phone, contactPhoneCountry.phone_prefix, contactPhoneCountry.phone_digits ?? undefined)) {
             errs.phone = 'Please enter a valid phone number'; ok = false;
         }
 
@@ -257,6 +269,7 @@ export const TicketCheckoutView: React.FC = () => {
         e.preventDefault();
         if (!validateForm()) return;
 
+        saveCheckoutContact({ email: formData.email, phone: formData.phone });
         setPaymentError('');
         setIsSubmitting(true);
 
@@ -898,31 +911,9 @@ export const TicketCheckoutView: React.FC = () => {
                                         setAlreadyClaimedEventId(null);
                                         setAlreadyClaimedForumRef(null);
                                         if (forumRef) {
-                                            // Checkout never establishes a session (anon throughout), so
-                                            // the bridge link needs a magic-link token_hash for the PWA
-                                            // to actually authenticate — otherwise api.v1_forums denies
-                                            // the anon request. See checkout/confirmation/actions.ts.
-                                            // The bridge-token endpoint independently re-verifies that
-                                            // effectiveUserId holds a completed ticket for targetEventId
-                                            // before minting anything — it never trusts these values as
-                                            // proof of ownership on their own.
-                                            let tokenParam = '';
-                                            if (effectiveUserId && targetEventId) {
-                                                try {
-                                                    const tokenRes = await fetch('/api/checkout/forum-bridge-token', {
-                                                        method: 'POST',
-                                                        headers: { 'Content-Type': 'application/json' },
-                                                        body: JSON.stringify({ userId: effectiveUserId, eventId: targetEventId }),
-                                                    });
-                                                    const tokenJson = await tokenRes.json();
-                                                    if (tokenJson?.tokenHash) {
-                                                        tokenParam = `&token_hash=${encodeURIComponent(tokenJson.tokenHash)}`;
-                                                    }
-                                                } catch (tokenErr) {
-                                                    console.error('Failed to mint forum bridge token:', tokenErr);
-                                                }
-                                            }
-                                            window.location.href = `https://app.lynk-x.app/auth/bridge?forum_reference=${encodeURIComponent(forumRef)}${tokenParam}`;
+                                            const email = formData.email.trim() || loadSavedCheckoutContact().email;
+                                            const emailParam = email ? `?email=${encodeURIComponent(email)}` : '';
+                                            window.location.href = `https://app.lynk-x.app/forum/${encodeURIComponent(forumRef)}${emailParam}`;
                                         } else {
                                             router.push(`/event/${targetEventId}`);
                                         }

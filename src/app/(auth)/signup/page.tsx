@@ -9,7 +9,7 @@ import { getErrorMessage } from '@/utils/error';
 import { OTP_CODE_LENGTH } from '@/utils/otp';
 import { normalizeToE164 } from '@/utils/phone';
 import type { DialCodeCountry } from '@/components/shared/CountryPhoneSelect';
-import AuthPhoneInput, { DEFAULT_DIAL_CODE_COUNTRY } from '../AuthPhoneInput';
+import AuthPhoneInput, { EMPTY_DIAL_CODE_COUNTRY } from '../AuthPhoneInput';
 import ReportIssueModal from '../ReportIssueModal';
 import styles from '../page.module.css';
 
@@ -25,7 +25,7 @@ export default function SignupPage() {
     const [stage, setStage] = useState<SignupStage>('details');
     const [email, setEmail] = useState(searchParams.get('email') || '');
     const [phone, setPhone] = useState('');
-    const [selectedCountry, setSelectedCountry] = useState<DialCodeCountry>(DEFAULT_DIAL_CODE_COUNTRY);
+    const [selectedCountry, setSelectedCountry] = useState<DialCodeCountry>(EMPTY_DIAL_CODE_COUNTRY);
     const [normalizedPhone, setNormalizedPhone] = useState('');
     const [otpCode, setOtpCode] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -61,6 +61,11 @@ export default function SignupPage() {
         const trimmedEmail = email.trim();
         if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
             setFormError('Please enter a valid email address.');
+            return;
+        }
+
+        if (!selectedCountry.code || !selectedCountry.phone_prefix) {
+            setFormError('Please select a country code for your phone number.');
             return;
         }
 

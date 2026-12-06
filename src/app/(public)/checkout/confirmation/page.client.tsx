@@ -5,6 +5,7 @@ import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { createClient } from '@/utils/supabase/client';
+import { loadSavedCheckoutContact } from '@/components/public/checkout/checkoutContactStorage';
 import styles from './page.module.css';
 
 const ConfirmationContent = () => {
@@ -17,7 +18,6 @@ const ConfirmationContent = () => {
     const [ticketCount, setTicketCount] = useState(0);
     const [orderReference, setOrderReference] = useState<string | null>(null);
     const [forumReference, setForumReference] = useState<string | null>(null);
-    const [bridgeToken, setBridgeToken] = useState<string | null>(null);
     const [isInstalledApp, setIsInstalledApp] = useState(false);
 
     /** Detect if the Lynk-X app is installed or running in PWA standalone mode */
@@ -48,19 +48,28 @@ const ConfirmationContent = () => {
         checkAppInstallation();
     }, []);
 
-    /** Seamlessly navigate to the event forum without spawning redundant windows */
+    const buildPwaForumUrl = (scheme: 'https' | 'lynkx'): string => {
+        if (!forumReference) return '';
+        const savedEmail = loadSavedCheckoutContact().email;
+        const query = savedEmail ? `?email=${encodeURIComponent(savedEmail)}` : '';
+        const encodedRef = encodeURIComponent(forumReference);
+        return scheme === 'lynkx'
+            ? `lynkx://forum/${encodedRef}${query}`
+            : `https://app.lynk-x.app/forum/${encodedRef}${query}`;
+    };
+
+    /** Seamlessly navigate to the event forum via PWA auth (with checkout email pre-filled) */
     const handleProceedToForum = (e: React.MouseEvent<HTMLAnchorElement>) => {
         e.preventDefault();
         if (!forumReference) return;
 
-        const tokenParam = bridgeToken ? `&token_hash=${encodeURIComponent(bridgeToken)}` : '';
-        const bridgeUrl = `https://app.lynk-x.app/auth/bridge?forum_reference=${encodeURIComponent(forumReference)}${tokenParam}`;
-        const customSchemeUrl = `lynkx://auth/bridge?forum_reference=${encodeURIComponent(forumReference)}${tokenParam}`;
+        const authUrl = buildPwaForumUrl('https');
+        const customSchemeUrl = buildPwaForumUrl('lynkx');
 
         const isStandalone = window.matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone === true;
 
         if (isStandalone) {
-            window.location.href = bridgeUrl;
+            window.location.href = authUrl;
             return;
         }
 
@@ -70,13 +79,13 @@ const ConfirmationContent = () => {
 
             setTimeout(() => {
                 if (Date.now() - startTime < 1500) {
-                    window.location.href = bridgeUrl;
+                    window.location.href = authUrl;
                 }
             }, 1000);
             return;
         }
 
-        window.location.href = bridgeUrl;
+        window.location.href = authUrl;
     };
 
     useEffect(() => {
@@ -112,22 +121,6 @@ const ConfirmationContent = () => {
                     const forumRow = Array.isArray(forumRows) ? forumRows[0] : forumRows;
                     if (!cancelled && forumRow) {
                         setForumReference(forumRow.reference || forumRow.id);
-                    }
-
-                    if (!cancelled && userId) {
-                        try {
-                            const tokenRes = await fetch('/api/checkout/forum-bridge-token', {
-                                method: 'POST',
-                                headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify({ userId, eventId }),
-                            });
-                            const tokenJson = await tokenRes.json();
-                            if (!cancelled && tokenJson?.tokenHash) {
-                                setBridgeToken(tokenJson.tokenHash);
-                            }
-                        } catch (tokenErr) {
-                            console.error('Failed to mint forum bridge token:', tokenErr);
-                        }
                     }
                 } else {
                     setVerifyState('unverified');
@@ -192,7 +185,7 @@ const ConfirmationContent = () => {
                 <div className={styles.actionGroup}>
                     {forumReference ? (
                         <a
-                            href={`https://app.lynk-x.app/auth/bridge?forum_reference=${encodeURIComponent(forumReference)}${bridgeToken ? `&token_hash=${encodeURIComponent(bridgeToken)}` : ''}`}
+                            href={buildPwaForumUrl('https')}
                             onClick={handleProceedToForum}
                             className={styles.primaryBtn}
                             target="_self"

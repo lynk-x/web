@@ -11,7 +11,7 @@ import Spinner from '@/components/shared/Spinner';
 import { useToast } from '@/components/ui/Toast';
 import { validateKenyanPhone, normalizeToE164 } from '@/utils/phone';
 import { formatMoney } from '@/utils/format';
-import CountryPhoneSelect, { DialCodeCountry } from '@/components/shared/CountryPhoneSelect';
+import CountryPhoneSelect, { DialCodeCountry, EMPTY_DIAL_CODE_COUNTRY } from '@/components/shared/CountryPhoneSelect';
 import { CheckoutSupportModal } from '@/components/public/modals/CheckoutSupportModal';
 import { SubscriptionPlan, SubscriptionPrice } from '@/components/public/checkout/types';
 import { usePromoCode } from './usePromoCode';
@@ -19,6 +19,7 @@ import { usePaymentProviders } from './usePaymentProviders';
 import { PaymentMethodSelector } from './PaymentMethodSelector';
 import { PromoCodeInput } from './PromoCodeInput';
 import { ContactPhoneInput } from './ContactPhoneInput';
+import { loadSavedCheckoutContact, saveCheckoutContact } from './checkoutContactStorage';
 
 /**
  * SubscriptionCheckoutView — Isolated checkout flow for Lynk-X Premium subscriptions.
@@ -65,12 +66,18 @@ export const SubscriptionCheckoutView: React.FC = () => {
         phone: '',
         mpesaNumber: '',
     });
-    const [contactPhoneCountry, setContactPhoneCountry] = useState<DialCodeCountry>({
-        code: 'KE',
-        display_name: 'Kenya',
-        phone_prefix: '+254',
-        phone_digits: 9,
-    });
+    const [contactPhoneCountry, setContactPhoneCountry] = useState<DialCodeCountry>(EMPTY_DIAL_CODE_COUNTRY);
+
+    // Hydrate saved contact email & phone from localStorage when not pre-filled via URL
+    useEffect(() => {
+        const saved = loadSavedCheckoutContact();
+        if (!saved.email && !saved.phone) return;
+        setFormData(prev => ({
+            ...prev,
+            email: prev.email || saved.email,
+            phone: prev.phone || saved.phone,
+        }));
+    }, []);
 
     // ── Load Catalog & Providers ──────────────────────────────────────────────
     useEffect(() => {
@@ -252,11 +259,14 @@ export const SubscriptionCheckoutView: React.FC = () => {
 
         // Contact phone validation
         const cleanContact = formData.phone.replace(/[\s-]/g, '');
-        if (!cleanContact) {
+        if (!contactPhoneCountry.code || !contactPhoneCountry.phone_prefix) {
+            errors.phone = 'Please select a country code';
+            hasError = true;
+        } else if (!cleanContact) {
             errors.phone = 'Phone number is required';
             hasError = true;
-        } else if (contactPhoneCountry.code === 'KE' && !validateKenyanPhone(cleanContact)) {
-            errors.phone = 'Valid Kenyan phone number required (e.g. 0712345678)';
+        } else if (!normalizeToE164(formData.phone, contactPhoneCountry.phone_prefix, contactPhoneCountry.phone_digits ?? undefined)) {
+            errors.phone = 'Please enter a valid phone number';
             hasError = true;
         }
 
@@ -275,14 +285,15 @@ export const SubscriptionCheckoutView: React.FC = () => {
         setFormErrors(errors);
         if (hasError) return;
 
+        saveCheckoutContact({ email: formData.email, phone: formData.phone });
         setIsSubmitting(true);
         setPaymentError('');
 
         try {
             // Normalize contact phone
-            const normalizedContactPhone = contactPhoneCountry.code === 'KE'
-                ? normalizeToE164(formData.phone, 'KE') || formData.phone
-                : `${contactPhoneCountry.phone_prefix}${formData.phone.replace(/^0+/, '')}`;
+            const normalizedContactPhone =
+                normalizeToE164(formData.phone, contactPhoneCountry.phone_prefix, contactPhoneCountry.phone_digits ?? undefined) ||
+                formData.phone;
 
             // 1. Resolve or provision durable user identity by phone & email
             const { data: userId, error: userError } = await supabase

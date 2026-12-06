@@ -1,15 +1,13 @@
 'use client';
 
 import React from 'react';
-import CountryPhoneSelect, { DialCodeCountry } from '@/components/shared/CountryPhoneSelect';
+import CountryPhoneSelect, {
+    DialCodeCountry,
+    EMPTY_DIAL_CODE_COUNTRY,
+} from '@/components/shared/CountryPhoneSelect';
 import styles from './page.module.css';
 
-export const DEFAULT_DIAL_CODE_COUNTRY: DialCodeCountry = {
-    code: 'KE',
-    display_name: 'Kenya',
-    phone_prefix: '+254',
-    phone_digits: 9,
-};
+export { EMPTY_DIAL_CODE_COUNTRY };
 
 interface AuthPhoneInputProps {
     country: DialCodeCountry;
@@ -38,8 +36,9 @@ export default function AuthPhoneInput({
     autoFocus = false,
     ariaLabel = 'Phone Number',
 }: AuthPhoneInputProps) {
+    const hasPrefix = Boolean(country.phone_prefix);
     const digitCount = country.phone_digits && country.phone_digits > 0 ? country.phone_digits : 9;
-    const zeroPlaceholder = '0'.repeat(digitCount);
+    const placeholder = hasPrefix ? '0'.repeat(digitCount) : 'Phone Number';
 
     return (
         <div className={styles.phoneRow}>
@@ -50,17 +49,20 @@ export default function AuthPhoneInput({
                 disabled={disabled}
             />
             <div className={styles.phoneInputGroup}>
-                <span className={styles.phonePrefix} aria-hidden="true">
-                    {country.phone_prefix}
-                </span>
+                {hasPrefix && (
+                    <span className={styles.phonePrefix} aria-hidden="true">
+                        {country.phone_prefix}
+                    </span>
+                )}
                 <input
                     type="tel"
                     inputMode="tel"
                     value={value}
                     onChange={(e) => onChange(e.target.value)}
-                    placeholder={zeroPlaceholder}
+                    placeholder={placeholder}
                     aria-label={ariaLabel}
                     className={styles.phoneInput}
+                    style={hasPrefix ? undefined : { paddingLeft: 14 }}
                     disabled={disabled}
                     required={required}
                     autoFocus={autoFocus}

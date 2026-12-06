@@ -23,9 +23,7 @@ export function useCurrencies() {
                 // so organizers cannot create paid events in unsupported currencies.
                 const { data, error } = await supabase
                     .schema('api')
-                    .from('v1_supported_paid_currencies')
-                    .select('currency')
-                    .order('currency');
+                    .rpc('get_supported_paid_currencies');
 
                 if (error) throw error;
                 if (data) {
