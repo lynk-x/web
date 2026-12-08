@@ -60,6 +60,7 @@ const ContentTable: React.FC<ContentTableProps> = ({
     currentPage = 1,
     totalPages = 1,
     onPageChange,
+    onDelete,
     isLoading = false
 }) => {
     const { showToast } = useToast();
