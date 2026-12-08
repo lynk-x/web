@@ -1,16 +1,20 @@
 import type { DashboardMode } from '@/types/shared';
 
 /**
- * Master switch for the phone and tablet dashboard (top bar, bottom tabs, per-page layouts).
+ * Master switch for the phone and tablet dashboard (top bar, bottom tabs, mobile drawer, per-page layouts).
  *
- * While false, the events and ads workspaces show the full-screen "Desktop Only" notice below 1024 px, exactly as
- * before the mobile work; the mobile code stays in place and switches on by setting this to true.
+ * Enabled across all dashboard modes (`events`, `ads`, `admin`, `system`).
  */
-export const MOBILE_DASHBOARD_ENABLED = false;
+export const MOBILE_DASHBOARD_ENABLED = true;
 
-/** True when [mode] gets the mobile shell below 1024 px. Only the events and ads workspaces have one. */
-export function usesMobileShell(mode: DashboardMode): boolean {
-    return MOBILE_DASHBOARD_ENABLED && (mode === 'events' || mode === 'ads');
+/** True when [mode] gets the mobile shell below 1024 px. All dashboard modes now use the mobile shell. */
+export function usesMobileShell(_mode?: DashboardMode): boolean {
+    return MOBILE_DASHBOARD_ENABLED;
+}
+
+/** True when [mode] uses the 5-slot bottom tab bar below 1024 px (`events` and `ads`). Other modes use the MobileTopBar drawer. */
+export function usesBottomTabBar(mode: DashboardMode): boolean {
+    return mode === 'events' || mode === 'ads';
 }
 
 /**

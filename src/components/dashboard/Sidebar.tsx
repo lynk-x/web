@@ -11,6 +11,8 @@ import type { DashboardMode } from '@/types/shared';
 import OrganizationSwitcher from './OrganizationSwitcher';
 import NotificationBellButton from './NotificationBellButton';
 import { useAuth } from '@/context/AuthContext';
+import { useOrganization } from '@/context/OrganizationContext';
+import { useAccountPermissions } from '@/hooks/useAccountPermissions';
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
@@ -28,13 +30,23 @@ import { useAuth } from '@/context/AuthContext';
 const Sidebar = () => {
     const pathname = usePathname();
     const { user } = useAuth();
+    const { activeAccount } = useOrganization();
+    const { can, loading: permsLoading } = useAccountPermissions(activeAccount?.id);
 
     const mode = useMemo<DashboardMode>(() => modeFromPathname(pathname), [pathname]);
 
     const navItems = useMemo(() => {
         if (!navGroups[mode]) return [];
-        return navGroups[mode].flatMap(group => group.items);
-    }, [mode]);
+        const items = navGroups[mode].flatMap(group => group.items);
+        if (mode !== 'admin') return items;
+
+        const role = activeAccount?.role;
+        // super_admin and admin retain full Market Ops visibility; specialist roles
+        // (moderator, reviewer, support_agent) only see items matching their permissions.
+        if (!role || role === 'super_admin' || role === 'admin') return items;
+
+        return items.filter(item => !item.permission || (!permsLoading && can(item.permission)));
+    }, [mode, activeAccount?.role, permsLoading, can]);
 
     const isUnverified = user && !user.email_confirmed_at;
 
@@ -72,12 +84,32 @@ const Sidebar = () => {
 
             {/* Dashboard Mode Label */}
             <div className={styles.modeContextSection}>
-                <span className={styles.modeContextLabel}>
-                    {mode === 'admin' ? 'Admin Dashboard' : 
-                     mode === 'ads' ? 'Ads Manager' : 
-                     mode === 'system' ? 'System Control' :
-                     'Events Dashboard'}
-                </span>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', width: '100%' }}>
+                    <span className={styles.modeContextLabel}>
+                        {mode === 'admin' ? 'Admin Dashboard' : 
+                         mode === 'ads' ? 'Ads Manager' : 
+                         mode === 'system' ? 'System Control' :
+                         'Events Dashboard'}
+                    </span>
+                    {mode === 'admin' && (
+                        <span
+                            title={activeAccount?.country_code ? `Scoped to ${activeAccount.country_code}` : 'Global territory scope'}
+                            style={{
+                                fontSize: '10px',
+                                fontWeight: 700,
+                                letterSpacing: '0.05em',
+                                textTransform: 'uppercase',
+                                padding: '2px 6px',
+                                borderRadius: '4px',
+                                backgroundColor: 'rgba(255, 255, 255, 0.08)',
+                                border: '1px solid var(--color-interface-outline)',
+                                color: 'var(--color-text-primary)',
+                            }}
+                        >
+                            {activeAccount?.country_code || 'Global'}
+                        </span>
+                    )}
+                </div>
                 <div className={styles.modeContextDivider} />
             </div>
 

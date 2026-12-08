@@ -1,8 +1,9 @@
 "use client";
 import { getErrorMessage } from '@/utils/error';
 
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, Suspense } from 'react';
 import { useRouter } from 'next/navigation';
+import { useUrlTab } from '@/hooks/useUrlTab';
 import { useOrganization } from '@/context/OrganizationContext';
 import FilterChips from '@/components/shared/FilterChips';
 import { useModerationAction } from '@/hooks/useModerationAction';
@@ -34,7 +35,7 @@ import { formatCurrency } from '@/utils/format';
 import Badge from '@/components/shared/Badge';
 import Button from '@/components/shared/Button';
 
-export default function AdminEventsPage() {
+function EventsContent() {
     const supabase = useMemo(() => createClient().schema('api'), []);
     const publicSupabase = useMemo(() => createClient(), []);
     const { showToast } = useToast();
@@ -49,7 +50,7 @@ export default function AdminEventsPage() {
     const [searchTerm, setSearchTerm] = useState('');
     const [statusFilter, setStatusFilter] = useState('all');
     const [forumStatusFilter, setForumStatusFilter] = useState('all');
-    const [activeTab, setActiveTab] = useState('events');
+    const [activeTab, handleTabChange] = useUrlTab('tab', 'events', { validValues: ['events', 'payouts'] });
     const [startDate, setStartDate] = useState('');
     const [endDate, setEndDate] = useState('');
     const [selectedEventIds, setSelectedEventIds] = useState<Set<string>>(new Set());
@@ -98,7 +99,7 @@ export default function AdminEventsPage() {
 
     const { currentPage, setCurrentPage, setTotalCount, totalPages } = usePagination(
         itemsPerPage,
-        [debouncedSearch, statusFilter, forumStatusFilter, payoutStatusFilter, activeTab, startDate, endDate, resolvedPayoutCountryFilter, itemsPerPage]
+        [debouncedSearch, statusFilter, forumStatusFilter, payoutStatusFilter, activeTab, startDate, endDate, resolvedCountryFilter, resolvedPayoutCountryFilter, itemsPerPage]
     );
 
     const fetchDashboardSummary = useCallback(async () => {
@@ -176,7 +177,8 @@ export default function AdminEventsPage() {
                 const { data, error } = await supabase.schema('api').rpc('get_admin_deleted_events', {
                     p_search: debouncedSearch,
                     p_offset: (currentPage - 1) * itemsPerPage,
-                    p_limit: itemsPerPage
+                    p_limit: itemsPerPage,
+                    p_country_code: resolvedCountryFilter
                 });
 
                 if (error) throw error;
@@ -672,7 +674,7 @@ export default function AdminEventsPage() {
                 itemTypeLabel="events"
             />
 
-            <Tabs value={activeTab} onValueChange={setActiveTab} className={styles.mainTabs}>
+            <Tabs value={activeTab} onValueChange={handleTabChange} className={styles.mainTabs}>
                 <div className={adminStyles.tabsHeaderRow}>
                     <TabsList>
                         <TabsTrigger value="events">Events & tickets</TabsTrigger>
@@ -961,5 +963,13 @@ export default function AdminEventsPage() {
                 title={`Reject Event: ${pendingModerationItem?.title}`}
             />
         </div>
+    );
+}
+
+export default function AdminEventsPage() {
+    return (
+        <Suspense fallback={<div style={{ padding: 'var(--spacing-xl)', opacity: 0.6 }}>Loading events...</div>}>
+            <EventsContent />
+        </Suspense>
     );
 }

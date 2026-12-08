@@ -7,6 +7,8 @@ import Modal from '@/components/shared/Modal';
 import { useToast } from '@/components/ui/Toast';
 import BulkActionsBar, { BulkAction } from '@/components/shared/BulkActionsBar';
 import { createClient } from '@/utils/supabase/client';
+import { useOrganization } from '@/context/OrganizationContext';
+import { useResolvedCountryFilter } from '@/hooks/useResolvedCountryFilter';
 import adminStyles from '@/app/(protected)/dashboard/admin/page.module.css';
 import type { ActionItem } from '@/components/shared/TableRowActions';
 
@@ -67,6 +69,8 @@ export default function SupportTicketsTab({
     refreshKey = 0,
 }: SupportTicketsTabProps) {
     const { showToast } = useToast();
+    const { activeAccount } = useOrganization();
+    const resolvedCountryFilter = useResolvedCountryFilter(activeAccount);
     const supabase = useMemo(() => createClient(), []);
 
     const [items, setItems] = useState<SupportTicket[]>([]);
@@ -92,6 +96,7 @@ export default function SupportTicketsTab({
                 p_params: {
                     search: searchQuery,
                     status: statusFilter,
+                    country_code: resolvedCountryFilter,
                     limit: itemsPerPage,
                     offset: offset
                 }
@@ -127,11 +132,11 @@ export default function SupportTicketsTab({
         } finally {
             setIsLoading(false);
         }
-    }, [supabase, showToast, currentPage, statusFilter, searchQuery, startDate, endDate]);
+    }, [supabase, showToast, currentPage, statusFilter, searchQuery, startDate, endDate, resolvedCountryFilter]);
 
     useEffect(() => { fetchTickets(); }, [fetchTickets]);
     useEffect(() => { fetchTickets(); }, [refreshKey]);
-    useEffect(() => { setCurrentPage(1); }, [statusFilter, searchQuery, startDate, endDate]);
+    useEffect(() => { setCurrentPage(1); }, [statusFilter, searchQuery, startDate, endDate, resolvedCountryFilter]);
     useEffect(() => { setSelectedIds(new Set()); }, [currentPage, statusFilter, searchQuery, startDate, endDate]);
 
     const handleStatusChange = async (id: string, newStatus: string) => {

@@ -34,6 +34,10 @@
     flex: 1;
     min-width: 0;
     padding: var(--spacing-md) var(--spacing-lg);
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--spacing-lg));
+}
+
+.withTabBar {
     /* Clear the fixed bottom tab bar (56px) plus the phone's home indicator. */
     padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px) + var(--spacing-lg));
 }

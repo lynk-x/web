@@ -84,7 +84,7 @@ const UserTable: React.FC<UserTableProps> = ({
     const columns: Column<User>[] = [
         {
             header: 'Country',
-            render: (user) => <span style={{ fontSize: '13px', fontWeight: 600 }}>{user.countryCode || 'KE'}</span>,
+            render: (user) => <span style={{ fontSize: '13px', fontWeight: 600 }}>{user.countryCode || '—'}</span>,
         },
         {
             header: 'Reference',

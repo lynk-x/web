@@ -289,7 +289,7 @@ function EventsTab() {
         { header: 'Organizer', render: (r) => r.account_name },
         { header: 'Status', render: (r) => <Badge label={r.status} variant={r.status === 'published' ? 'success' : 'neutral'} /> },
         { header: 'Attendees', render: (r) => r.attendee_count.toLocaleString() },
-        { header: 'Revenue', render: (r) => r.revenue != null ? `$${Number(r.revenue).toLocaleString(undefined, { maximumFractionDigits: 2 })}` : '—' }
+        { header: 'Revenue (USD eq.)', render: (r) => r.revenue != null ? `${Number(r.revenue).toLocaleString(undefined, { maximumFractionDigits: 2 })} USD` : '—' }
     ];
 
     const flaggedColumns: Column<EventPerformanceRow>[] = [
@@ -429,7 +429,7 @@ function AdvertisingTab() {
         { header: 'Impressions', render: (r) => r.impression_count.toLocaleString() },
         { header: 'Clicks', render: (r) => r.click_count.toLocaleString() },
         { header: 'CTR', render: (r) => <Badge label={`${r.ctr_pct?.toFixed(2) ?? 0}%`} variant="info" /> },
-        { header: 'Spend', render: (r) => `$${Number(r.total_spend).toLocaleString(undefined, { maximumFractionDigits: 2 })}` }
+        { header: 'Spend (USD eq.)', render: (r) => `${Number(r.total_spend).toLocaleString(undefined, { maximumFractionDigits: 2 })} USD` }
     ];
 
     const topCampaigns = data?.top_campaigns ?? [];

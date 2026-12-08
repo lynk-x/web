@@ -17,6 +17,8 @@ import { useToast } from '@/components/ui/Toast';
 import Modal from '@/components/shared/Modal';
 import { createClient } from '@/utils/supabase/client';
 import { useUrlTab } from '@/hooks/useUrlTab';
+import { useOrganization } from '@/context/OrganizationContext';
+import { useResolvedCountryFilter } from '@/hooks/useResolvedCountryFilter';
 type SupportTab = 'queue' | 'tickets';
 
 import ReviewQueueTab from '@/components/admin/support/ReviewQueueTab';
@@ -24,6 +26,8 @@ import SupportTicketsTab from '@/components/admin/support/SupportTicketsTab';
 
 function SupportContent() {
     const { showToast } = useToast();
+    const { activeAccount } = useOrganization();
+    const resolvedCountryFilter = useResolvedCountryFilter(activeAccount);
     const supabase = useMemo(() => createClient(), []);
 
     const [activeTab, handleTabChange] = useUrlTab('tab', 'tickets', { validValues: ['tickets', 'queue'] }) as [SupportTab, (value: SupportTab) => void];
@@ -45,13 +49,14 @@ function SupportContent() {
         setIsLoading(true);
         try {
             const { data, error } = await supabase.schema('api').rpc('get_stat_summary', {
-                p_domain: 'moderation'
+                p_domain: 'moderation',
+                p_country_code: resolvedCountryFilter
             });
             if (!error && data) setSummary(data);
         } finally {
             setIsLoading(false);
         }
-    }, [supabase]);
+    }, [supabase, resolvedCountryFilter]);
 
     useEffect(() => {
         fetchSummary();

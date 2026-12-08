@@ -13,6 +13,7 @@ import TableToolbar from '@/components/shared/TableToolbar';
 import StatusFilterChips from '@/components/shared/FilterChips';
 import adminStyles from '@/app/(protected)/dashboard/admin/page.module.css';
 import { useOrganization } from '@/context/OrganizationContext';
+import { useResolvedCountryFilter } from '@/hooks/useResolvedCountryFilter';
 
 interface KYCTabProps {
     searchTerm: string;
@@ -25,6 +26,7 @@ const KYCTab: React.FC<KYCTabProps> = ({ searchTerm, onSearchChange, statusFilte
     const { showToast } = useToast();
     const { confirm, ConfirmDialog } = useConfirmModal();
     const { activeAccount } = useOrganization();
+    const resolvedCountryFilter = useResolvedCountryFilter(activeAccount);
     
     const [queue, setQueue] = useState<KycVerification[]>([]);
     const [isLoading, setIsLoading] = useState(true);
@@ -45,7 +47,7 @@ const KYCTab: React.FC<KYCTabProps> = ({ searchTerm, onSearchChange, statusFilte
                 p_params: {
                     status: statusFilter,
                     search: debouncedSearch,
-                    country_code: activeAccount?.country_code || 'all',
+                    country_code: resolvedCountryFilter,
                     limit: itemsPerPage,
                     offset: (currentPage - 1) * itemsPerPage
                 }
@@ -60,7 +62,7 @@ const KYCTab: React.FC<KYCTabProps> = ({ searchTerm, onSearchChange, statusFilte
         } finally {
             setIsLoading(false);
         }
-    }, [supabase, showToast, statusFilter, currentPage, debouncedSearch, activeAccount?.country_code]);
+    }, [supabase, showToast, statusFilter, currentPage, debouncedSearch, resolvedCountryFilter]);
 
     useEffect(() => {
         fetchQueue();

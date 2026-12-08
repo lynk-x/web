@@ -8,12 +8,16 @@ import PageHeader from '@/components/dashboard/PageHeader';
 import styles from '../page.module.css';
 import { useToast } from '@/components/ui/Toast';
 import { createClient } from '@/utils/supabase/client';
+import { useOrganization } from '@/context/OrganizationContext';
+import { useResolvedCountryFilter } from '@/hooks/useResolvedCountryFilter';
 import { Campaign } from '@/types/admin';
 
 export default function AdminCampaignDetailPage() {
     const params = useParams();
     const searchParams = useSearchParams();
     const router = useRouter();
+    const { activeAccount } = useOrganization();
+    const resolvedCountryFilter = useResolvedCountryFilter(activeAccount);
     const supabase = createClient();
     const { showToast } = useToast();
     const id = params.id as string;
@@ -27,11 +31,17 @@ export default function AdminCampaignDetailPage() {
         const fetchCampaign = async () => {
             setIsLoading(true);
             try {
-                // Fetch all campaign IDs to enable next/previous navigation
-                const { data: allCamps } = await supabase
+                // Fetch all campaign IDs to enable next/previous navigation (country-scoped)
+                let allCampsQuery = supabase
                     .schema('api')
                     .from('v1_campaigns')
-                    .select('id, created_at')
+                    .select('id, created_at');
+
+                if (resolvedCountryFilter !== 'all') {
+                    allCampsQuery = allCampsQuery.eq('account_country_code', resolvedCountryFilter);
+                }
+
+                const { data: allCamps } = await allCampsQuery
                     .order('created_at', { ascending: false });
                 
                 if (allCamps) {
@@ -45,6 +55,7 @@ export default function AdminCampaignDetailPage() {
                     .select(`
                         id,
                         account_id,
+                        account_country_code,
                         reference,
                         title,
                         description,
@@ -73,6 +84,7 @@ export default function AdminCampaignDetailPage() {
                     reference: string;
                     title: string;
                     account_id: string;
+                    account_country_code?: string | null;
                     type: string;
                     total_budget: string;
                     spent_amount?: string | null;
@@ -84,6 +96,14 @@ export default function AdminCampaignDetailPage() {
                     destination_url?: string | null;
                     target_event_id?: string | null;
                 };
+
+                if (
+                    resolvedCountryFilter !== 'all'
+                    && data.account_country_code
+                    && data.account_country_code !== resolvedCountryFilter
+                ) {
+                    throw new Error('This campaign belongs to another territory.');
+                }
 
                 // Fetch account display name from api.v1_accounts
                 const { data: accountData } = await supabase
@@ -166,7 +186,7 @@ export default function AdminCampaignDetailPage() {
         };
 
         if (id) fetchCampaign();
-    }, [id, createdAt, supabase, showToast, router]);
+    }, [id, createdAt, resolvedCountryFilter, supabase, showToast, router]);
 
     const handleStatusChange = async (campaignId: string, newStatus: string) => {
         try {

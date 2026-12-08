@@ -17,6 +17,7 @@ import { useResponsivePageSize } from '@/hooks/useResponsivePageSize';
 import { usePagination } from '@/hooks/usePagination';
 import { useResolvedCountryFilter } from '@/hooks/useResolvedCountryFilter';
 import { useConfirmModal } from '@/hooks/useConfirmModal';
+import { useUrlTab } from '@/hooks/useUrlTab';
 import KYCTab from '@/components/admin/users/KYCTab';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/shared/Tabs';
 import FilterChips from '@/components/shared/FilterChips';
@@ -39,7 +40,7 @@ function AccountsContent() {
     const [typeFilter, setTypeFilter] = useState(searchParams.get('type') || 'all');
     const [statusFilter, setStatusFilter] = useState('all');
     const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-    const [activeTab, setActiveTab] = useState('accounts');
+    const [activeTab, handleTabChange] = useUrlTab('tab', 'accounts', { validValues: ['accounts', 'kyc'] });
     const [kycStatusFilter, setKycStatusFilter] = useState('pending');
     const [startDate, setStartDate] = useState('');
     const [endDate, setEndDate] = useState('');
@@ -63,10 +64,11 @@ function AccountsContent() {
 
     const fetchSummary = useCallback(async () => {
         const { data, error } = await supabase.schema('api').rpc('get_stat_summary', {
-            p_domain: 'users'
+            p_domain: 'users',
+            p_country_code: resolvedCountryFilter
         });
         if (!error && data) setSummary(data);
-    }, [supabase]);
+    }, [supabase, resolvedCountryFilter]);
 
     const fetchAccounts = useCallback(async () => {
         setIsLoading(true);
@@ -201,7 +203,7 @@ function AccountsContent() {
                 />
             </TableToolbar>
 
-            <Tabs value={activeTab} onValueChange={setActiveTab} className={styles.tabs}>
+            <Tabs value={activeTab} onValueChange={handleTabChange} className={styles.tabs}>
                 <div className={adminStyles.tabsHeaderRow}>
                     <TabsList>
                         <TabsTrigger value="accounts">Accounts & Users</TabsTrigger>

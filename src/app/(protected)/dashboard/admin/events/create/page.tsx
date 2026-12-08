@@ -84,7 +84,7 @@ export default function AdminCreateEventPage() {
                     coordinates: data.coordinates ? `POINT(${data.coordinates[0]} ${data.coordinates[1]})` : null,
                     starts_at: startDateTime,
                     ends_at: endDateTime,
-                    currency: data.currency || 'KES',
+                    currency: data.currency || 'USD',
                     media: {
                         thumbnail: uploadedThumbnailUrl
                     },

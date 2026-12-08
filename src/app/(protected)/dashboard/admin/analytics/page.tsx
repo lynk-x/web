@@ -7,6 +7,7 @@ import sharedStyles from '@/components/dashboard/DashboardShared.module.css';
 import PageHeader from '@/components/dashboard/PageHeader';
 import { useSupabaseQuery } from '@/hooks/useSupabaseQuery';
 import { useOrganization } from '@/context/OrganizationContext';
+import { useResolvedCountryFilter } from '@/hooks/useResolvedCountryFilter';
 import SharedEmptyState from '@/components/shared/EmptyState';
 import { useUrlTab } from '@/hooks/useUrlTab';
 import { 
@@ -167,7 +168,7 @@ const formatLabel = (val: string) => {
 };
 
 const formatCurrency = (val: number) => {
-    return '$' + Number(val).toLocaleString(undefined, { maximumFractionDigits: 0 });
+    return `${Number(val).toLocaleString(undefined, { maximumFractionDigits: 0 })} (USD eq.)`;
 };
 
 const formatXAxisDate = (tickItem: string) => {
@@ -778,9 +779,9 @@ function AnalyticsContent() {
         validValues: ['demographics', 'events', 'advertising', 'community', 'finance']
     }) as [Tab, (value: Tab) => void];
 
-    // Lock local territory analytics to the active administrator's country_code
-    const activeCountry = activeAccount?.country_code || 'KE';
-    const [countryFilter] = useState(activeCountry.toLowerCase());
+    // Lock local territory analytics to the resolved administrator country_code (falls back to 'all' for global admins)
+    const resolvedCountry = useResolvedCountryFilter(activeAccount, 'all');
+    const countryFilter = resolvedCountry.toLowerCase();
 
     return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-xl)' }}>

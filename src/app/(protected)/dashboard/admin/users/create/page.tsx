@@ -8,10 +8,14 @@ import { useToast } from '@/components/ui/Toast';
 import PageHeader from '@/components/dashboard/PageHeader';
 import adminStyles from '@/components/dashboard/DashboardShared.module.css';
 import FormRow from '@/components/shared/FormRow';
+import { useOrganization } from '@/context/OrganizationContext';
+import { useResolvedCountryFilter } from '@/hooks/useResolvedCountryFilter';
 
 export default function CreateAccountPage() {
     const supabase = useMemo(() => createClient(), []);
     const { showToast } = useToast();
+    const { activeAccount } = useOrganization();
+    const resolvedCountry = useResolvedCountryFilter(activeAccount, '');
     const router = useRouter();
 
     const [countries, setCountries] = useState<{ code: string, display_name: string }[]>([]);
@@ -19,7 +23,7 @@ export default function CreateAccountPage() {
         display_name: '',
         type: 'organizer',
         owner_email: '',
-        country_code: 'KE',
+        country_code: resolvedCountry === 'all' ? '' : resolvedCountry,
         status: 'active'
     });
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -28,7 +32,10 @@ export default function CreateAccountPage() {
         let active = true;
         const loadCountries = async () => {
             const { data } = await supabase.schema('api').from('v1_countries').select('code, display_name').order('display_name');
-            if (active && data) setCountries(data);
+            if (active && data) {
+                setCountries(data);
+                setFormData(prev => prev.country_code ? prev : { ...prev, country_code: data[0]?.code || '' });
+            }
         };
         loadCountries();
         return () => { active = false; };

@@ -17,6 +17,7 @@ import Modal from '@/components/shared/Modal';
 import FormRow from '@/components/shared/FormRow';
 import DataTable from '@/components/shared/DataTable';
 import Badge from '@/components/shared/Badge';
+import FilterChips from '@/components/shared/FilterChips';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/shared/Tabs';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirmModal } from '@/hooks/useConfirmModal';
@@ -29,7 +30,6 @@ import type { AdminAccount } from '@/types/admin';
 import type { BadgeVariant } from '@/types/shared';
 
 interface AccountRole {
-    id: string;
     role_slug: string;
     display_name: string;
     description: string;
@@ -59,6 +59,7 @@ function AccessContent() {
 
     // States
     const [accounts, setAccounts] = useState<AdminAccount[]>([]);
+    const [accountScope, setAccountScope] = useState<'tenant' | 'platform'>('tenant');
     const [accountsPage, setAccountsPage] = useState(1);
     const [accountsTotalCount, setAccountsTotalCount] = useState(0);
     const [isLoadingAccounts, setIsLoadingAccounts] = useState(false);
@@ -109,11 +110,8 @@ function AccessContent() {
                 p_country_code: 'all',
                 p_offset: (accountsPage - 1) * 10,
                 p_limit: 10,
-                // Exclude the per-country platform fee-collection accounts —
-                // those aren't tenants to govern here, they're system
-                // accounts covered by /dashboard/system/finance's Platform
-                // Wallets tab. Same account_type split as get_admin_wallets.
-                p_account_type: 'tenant'
+                // Switch between tenant accounts and regional platform offices
+                p_account_type: accountScope
             });
 
             if (error) throw error;
@@ -126,7 +124,7 @@ function AccessContent() {
         } finally {
             setIsLoadingAccounts(false);
         }
-    }, [supabaseApi, showToast, debouncedSearch, accountsPage]);
+    }, [supabaseApi, showToast, debouncedSearch, accountsPage, accountScope]);
 
     // Load global roles and permissions matrix
     const fetchAccessData = useCallback(async () => {
@@ -155,7 +153,7 @@ function AccessContent() {
             // Fetch mappings
             const { data: mappingData, error: mappingError } = await supabaseApi
                 .from('v1_account_role_permissions')
-                .select('role_id, permission_slug');
+                .select('role_slug, permission_slug');
             if (mappingError) throw mappingError;
 
             // Group permissions by role_slug
@@ -165,9 +163,8 @@ function AccessContent() {
             });
 
             mappingData?.forEach(m => {
-                const matchedRole = rolesData?.find(r => r.id === m.role_id);
-                if (matchedRole) {
-                    mappingMap[matchedRole.role_slug].add(m.permission_slug);
+                if (m.role_slug && mappingMap[m.role_slug]) {
+                    mappingMap[m.role_slug].add(m.permission_slug);
                 }
             });
 
@@ -231,7 +228,7 @@ function AccessContent() {
         setIsLoading(true);
         await runAction(
             () => supabaseApi.schema('api').rpc('update_role_details', {
-                p_role_id: editingRole.id,
+                p_role_slug: editingRole.role_slug,
                 p_display_name: roleForm.display_name,
                 p_description: roleForm.description
             }),
@@ -255,7 +252,7 @@ function AccessContent() {
         setIsLoading(true);
         await runAction(
             () => supabaseApi.schema('api').rpc('delete_custom_role', {
-                p_role_id: role.id
+                p_role_slug: role.role_slug
             }),
             {
                 successMessage: 'Role deleted successfully',
@@ -360,10 +357,18 @@ function AccessContent() {
         return groups;
     }, [permissions]);
 
-    const rolesTotalPages = Math.ceil(filteredRoles.length / 10);
+    // Map roles to have a standard ID property for DataTable
+    const mappedRoles = useMemo(() => {
+        return filteredRoles.map(r => ({
+            ...r,
+            id: r.role_slug
+        }));
+    }, [filteredRoles]);
+
+    const rolesTotalPages = Math.ceil(mappedRoles.length / 10);
     const paginatedRoles = useMemo(() => {
-        return filteredRoles.slice((rolesPage - 1) * 10, rolesPage * 10);
-    }, [filteredRoles, rolesPage]);
+        return mappedRoles.slice((rolesPage - 1) * 10, rolesPage * 10);
+    }, [mappedRoles, rolesPage]);
 
     // Filtering permissions based on search term
     const filteredPermissions = useMemo(() => {
@@ -553,6 +558,19 @@ function AccessContent() {
                 <div style={{ marginTop: '24px' }}>
                     {/* Tab 1: Accounts */}
                     <TabsContent value="accounts">
+                        <div style={{ marginBottom: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+                            <FilterChips
+                                options={[
+                                    { value: 'tenant', label: 'Tenant Accounts' },
+                                    { value: 'platform', label: 'Regional Offices' },
+                                ]}
+                                currentValue={accountScope}
+                                onChange={(val) => {
+                                    setAccountScope(val as 'tenant' | 'platform');
+                                    setAccountsPage(1);
+                                }}
+                            />
+                        </div>
                         <div style={{ border: '1px solid var(--color-interface-outline)', borderRadius: '12px', overflow: 'hidden' }}>
                             <AccountTable 
                                 accounts={accounts}
@@ -633,7 +651,7 @@ function AccessContent() {
                                     const activeCount = rolePermissions[role.role_slug]?.size || 0;
                                     return (
                                         <button
-                                            key={role.id}
+                                            key={role.role_slug}
                                             type="button"
                                             onClick={() => setMatrixActiveRoleSlug(role.role_slug)}
                                             style={{
@@ -831,7 +849,7 @@ function AccessContent() {
                                     onChange={e => setTargetRoleSlug(e.target.value)}
                                 >
                                     {roles.map(r => (
-                                        <option key={r.id} value={r.role_slug}>
+                                        <option key={r.role_slug} value={r.role_slug}>
                                             {r.display_name} ({r.role_slug})
                                         </option>
                                     ))}

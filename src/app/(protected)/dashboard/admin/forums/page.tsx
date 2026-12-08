@@ -27,6 +27,7 @@ import { useOrganization } from '@/context/OrganizationContext';
 import { useResponsivePageSize } from '@/hooks/useResponsivePageSize';
 import { usePagination } from '@/hooks/usePagination';
 import { useResolvedCountryFilter } from '@/hooks/useResolvedCountryFilter';
+import { useUrlTab } from '@/hooks/useUrlTab';
 
 interface ForumAnalyticsRow {
     id: string;
@@ -72,7 +73,7 @@ function ForumsContent() {
     const [memberStartDate, setMemberStartDate] = useState('');
     const [memberEndDate, setMemberEndDate] = useState('');
     const [selectedThreadIds, setSelectedThreadIds] = useState<Set<string>>(new Set());
-    const [activeTab, setActiveTab] = useState('forums');
+    const [activeTab, handleTabChange] = useUrlTab('tab', 'forums', { validValues: ['forums', 'members'] });
     const itemsPerPage = useResponsivePageSize({ chromeHeight: 560 });
     const { currentPage, setCurrentPage, setTotalCount, totalPages } = usePagination(itemsPerPage);
 
@@ -315,7 +316,7 @@ function ForumsContent() {
                 </TableToolbar>
             )}
 
-            <Tabs value={activeTab} onValueChange={setActiveTab} className={styles.tabs}>
+            <Tabs value={activeTab} onValueChange={handleTabChange} className={styles.tabs}>
                 <div className={adminStyles.tabsHeaderRow}>
                     <TabsList>
                         <TabsTrigger value="forums">Forums</TabsTrigger>

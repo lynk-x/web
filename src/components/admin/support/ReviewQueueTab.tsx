@@ -3,6 +3,8 @@ import { getErrorMessage } from '@/utils/error';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useToast } from '@/components/ui/Toast';
 import { createClient } from '@/utils/supabase/client';
+import { useOrganization } from '@/context/OrganizationContext';
+import { useResolvedCountryFilter } from '@/hooks/useResolvedCountryFilter';
 import BulkActionsBar, { BulkAction } from '@/components/shared/BulkActionsBar';
 import ModerationTable, { ModerationEntry } from '../moderation/ModerationTable';
 
@@ -20,6 +22,8 @@ export default function ReviewQueueTab({
     endDate = '',
 }: ReviewQueueTabProps) {
     const { showToast } = useToast();
+    const { activeAccount } = useOrganization();
+    const resolvedCountryFilter = useResolvedCountryFilter(activeAccount);
     const supabase = useMemo(() => createClient(), []);
 
     const [items, setItems] = useState<ModerationEntry[]>([]);
@@ -38,6 +42,7 @@ export default function ReviewQueueTab({
                 p_params: {
                     search: searchQuery,
                     status: statusFilter,
+                    country_code: resolvedCountryFilter,
                     limit: itemsPerPage,
                     offset: offset
                 }
@@ -61,10 +66,10 @@ export default function ReviewQueueTab({
         } finally {
             setIsLoading(false);
         }
-    }, [supabase, showToast, currentPage, statusFilter, searchQuery, startDate, endDate]);
+    }, [supabase, showToast, currentPage, statusFilter, searchQuery, startDate, endDate, resolvedCountryFilter]);
 
     useEffect(() => { fetchQueue(); }, [fetchQueue]);
-    useEffect(() => { setCurrentPage(1); }, [statusFilter, searchQuery, startDate, endDate]);
+    useEffect(() => { setCurrentPage(1); }, [statusFilter, searchQuery, startDate, endDate, resolvedCountryFilter]);
     useEffect(() => { setSelectedIds(new Set()); }, [currentPage, statusFilter, searchQuery, startDate, endDate]);
 
     const handleModerate = async (entry: ModerationEntry, status: string) => {

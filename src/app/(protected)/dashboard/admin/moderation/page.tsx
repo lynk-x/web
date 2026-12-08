@@ -1,7 +1,8 @@
 "use client";
 import { getErrorMessage } from '@/utils/error';
 
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
 import adminStyles from '../page.module.css';
 import sharedStyles from '@/components/dashboard/DashboardShared.module.css';
 import PageHeader from '@/components/dashboard/PageHeader';
@@ -15,9 +16,15 @@ import { createClient } from '@/utils/supabase/client';
 import { useDebounce } from '@/hooks/useDebounce';
 import { useResponsivePageSize } from '@/hooks/useResponsivePageSize';
 import { usePagination } from '@/hooks/usePagination';
+import { useOrganization } from '@/context/OrganizationContext';
+import { useResolvedCountryFilter } from '@/hooks/useResolvedCountryFilter';
 
-export default function AdminModerationPage() {
+function ModerationContent() {
     const { showToast } = useToast();
+    const { activeAccount } = useOrganization();
+    const resolvedCountryFilter = useResolvedCountryFilter(activeAccount);
+    const searchParams = useSearchParams();
+    const accountIdFilter = searchParams.get('accountId') || '';
     const supabase = useMemo(() => createClient(), []);
 
     const [entries, setEntries] = useState<ModerationEntry[]>([]);
@@ -29,7 +36,7 @@ export default function AdminModerationPage() {
     const itemsPerPage = useResponsivePageSize({ chromeHeight: 560 });
 
     const debouncedSearch = useDebounce(searchTerm, 500);
-    const { currentPage, setCurrentPage, setTotalCount, totalPages } = usePagination(itemsPerPage, [debouncedSearch, typeFilter]);
+    const { currentPage, setCurrentPage, setTotalCount, totalPages } = usePagination(itemsPerPage, [debouncedSearch, typeFilter, resolvedCountryFilter, accountIdFilter]);
 
     // Selection for bulk actions
     const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -41,13 +48,14 @@ export default function AdminModerationPage() {
 
     const fetchDashboardSummary = useCallback(async () => {
         const { data, error } = await supabase.schema('api').rpc('get_stat_summary', {
-            p_domain: 'moderation'
+            p_domain: 'moderation',
+            p_country_code: resolvedCountryFilter
         });
         if (error) {
             return;
         }
         if (data) setSummary(data);
-    }, [supabase]);
+    }, [supabase, resolvedCountryFilter]);
 
     const fetchQueue = useCallback(async () => {
         setIsLoading(true);
@@ -68,6 +76,12 @@ export default function AdminModerationPage() {
             if (typeFilter !== 'all') {
                 query = query.eq('item_type', typeFilter);
             }
+            if (resolvedCountryFilter !== 'all') {
+                query = query.eq('country_code', resolvedCountryFilter);
+            }
+            if (accountIdFilter) {
+                query = query.or(`reporter_id.eq.${accountIdFilter},target_user_id.eq.${accountIdFilter},item_id.eq.${accountIdFilter}`);
+            }
 
             const { data, error, count } = await query
                 .order('created_at', { ascending: false })
@@ -81,7 +95,7 @@ export default function AdminModerationPage() {
         } finally {
             setIsLoading(false);
         }
-    }, [supabase, debouncedSearch, typeFilter, currentPage, itemsPerPage, showToast, setTotalCount]);
+    }, [supabase, debouncedSearch, typeFilter, resolvedCountryFilter, accountIdFilter, currentPage, itemsPerPage, showToast, setTotalCount]);
 
     useEffect(() => {
         fetchQueue();
@@ -329,5 +343,13 @@ export default function AdminModerationPage() {
                 title={selectedEntry ? `Reject ${selectedEntry.item_type.toUpperCase()}` : `Reject ${selectedIds.size} Items`}
             />
         </div>
+    );
+}
+
+export default function AdminModerationPage() {
+    return (
+        <Suspense fallback={<div style={{ padding: 'var(--spacing-xl)', opacity: 0.6 }}>Loading moderation queue...</div>}>
+            <ModerationContent />
+        </Suspense>
     );
 }

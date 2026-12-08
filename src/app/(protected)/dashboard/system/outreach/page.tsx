@@ -172,6 +172,23 @@ function CommunicationsContent() {
         }
     };
 
+    const handleDeleteContent = async (item: ContentItem) => {
+        if (!await confirm(`Delete "${item.title}"? This action cannot be undone.`, {
+            title: 'Delete Content',
+            confirmLabel: 'Delete',
+        })) {
+            return;
+        }
+        try {
+            const { error } = await supabase.schema('api').rpc('delete_cms_page', { p_id: item.id });
+            if (error) throw error;
+            showToast(`Deleted "${item.title}"`, 'success');
+            fetchData();
+        } catch (err: unknown) {
+            showToast(getErrorMessage(err) || 'Failed to delete content item', 'error');
+        }
+    };
+
     const handleBulkAction = async (action: 'publish' | 'archive' | 'delete') => {
         const ids = Array.from(selectedContentIds);
         showToast(`${action.charAt(0).toUpperCase() + action.slice(1)}ing items...`, 'info');
@@ -475,7 +492,7 @@ function CommunicationsContent() {
                         <button
                             className={adminStyles.btnPrimary}
                             onClick={() => {
-                                if (activeTab === 'spotlights') router.push('/dashboard/system/outreach/spotlights/new');
+                                if (activeTab === 'spotlights') router.push('/dashboard/system/outreach/spotlights/create');
                                 else if (activeTab === 'content') router.push('/dashboard/system/outreach/create');
                                 else if (activeTab === 'legal') router.push('/dashboard/system/outreach/legal/new');
                                 else if (activeTab === 'broadcast') router.push('/dashboard/system/outreach/broadcast/create');
@@ -581,6 +598,7 @@ function CommunicationsContent() {
                         currentPage={currentPage}
                         totalPages={totalPages}
                         onPageChange={setCurrentPage}
+                        onDelete={handleDeleteContent}
                         isLoading={isLoading}
                     />
                 </div>

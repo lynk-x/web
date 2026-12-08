@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { AccountSearchInput } from '@/components/shared/AccountSearchInput';
 import { useOrganization } from '@/context/OrganizationContext';
+import { useResolvedCountryFilter } from '@/hooks/useResolvedCountryFilter';
 import CreateCampaignForm from '@/components/ads/campaigns/CreateCampaignForm';
 import adminStyles from '@/components/dashboard/DashboardShared.module.css';
 
@@ -12,6 +13,7 @@ import adminStyles from '@/components/dashboard/DashboardShared.module.css';
  */
 export default function CreateCampaignPage() {
     const { activeAccount } = useOrganization();
+    const resolvedCountryFilter = useResolvedCountryFilter(activeAccount);
     const [accountId, setAccountId] = useState('');
 
     return (
@@ -29,7 +31,7 @@ export default function CreateCampaignPage() {
                         onChange={setAccountId}
                         label="Advertiser Account"
                         placeholder="Search accounts by name or reference…"
-                        countryCode={activeAccount?.country_code || null}
+                        countryCode={resolvedCountryFilter === 'all' ? null : resolvedCountryFilter}
                     />
                 </div>
             </CreateCampaignForm>

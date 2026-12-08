@@ -10,6 +10,8 @@ import Modal from '@/components/shared/Modal';
 import Button from '@/components/shared/Button';
 import { useToast } from '@/components/ui/Toast';
 import { createClient } from '@/utils/supabase/client';
+import { useOrganization } from '@/context/OrganizationContext';
+import { useResolvedCountryFilter } from '@/hooks/useResolvedCountryFilter';
 import { formatRelativeTime } from '@/utils/format';
 import styles from './ForumMembersTab.module.css';
 
@@ -47,6 +49,8 @@ interface MemberSummary {
 
 export default function ForumMembersTab({ forumId, startDate = '', endDate = '' }: { forumId?: string, startDate?: string, endDate?: string }) {
     const { showToast } = useToast();
+    const { activeAccount } = useOrganization();
+    const resolvedCountryFilter = useResolvedCountryFilter(activeAccount);
     const supabase = useMemo(() => createClient(), []);
 
     const [members, setMembers] = useState<ForumMember[]>([]);
@@ -74,6 +78,9 @@ export default function ForumMembersTab({ forumId, startDate = '', endDate = '' 
 
             if (forumId) {
                 query = query.eq('forum_id', forumId);
+            }
+            if (resolvedCountryFilter !== 'all') {
+                query = query.eq('country_code', resolvedCountryFilter);
             }
 
             const { data, error } = await query.limit(1000);
@@ -110,11 +117,11 @@ export default function ForumMembersTab({ forumId, startDate = '', endDate = '' 
         } finally {
             setIsLoading(false);
         }
-    }, [supabase, showToast, forumId]);
+    }, [supabase, showToast, forumId, resolvedCountryFilter]);
 
     useEffect(() => { fetchMembers(); }, [fetchMembers]);
 
-    useEffect(() => { setCurrentPage(1); }, [startDate, endDate, searchTerm]);
+    useEffect(() => { setCurrentPage(1); }, [startDate, endDate, searchTerm, resolvedCountryFilter]);
     useEffect(() => { setSelectedIds(new Set()); }, [searchTerm, startDate, endDate]);
 
     const handleRemove = async (member: ForumMember) => {

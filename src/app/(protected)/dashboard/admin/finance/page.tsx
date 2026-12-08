@@ -50,7 +50,7 @@ function FinanceContent() {
 
     const [activeTab, setActiveTab] = useState(searchParams.get('tab') || 'wallets');
     const [categoryFilter, setCategoryFilter] = useState('all');
-    const [searchTerm, setSearchTerm] = useState('');
+    const [searchTerm, setSearchTerm] = useState(searchParams.get('accountId') || searchParams.get('search') || '');
     const [isLoading, setIsLoading] = useState(true);
     const [isStatsLoading, setIsStatsLoading] = useState(true);
 
@@ -281,11 +281,16 @@ function FinanceContent() {
                     created_at: p.created_at
                 })));
             } else if (activeTab === 'tax-rates') {
-                const { data, error } = await supabase
+                let query = supabase
                     .schema('api')
                     .from('v1_tax_rates')
-                    .select('*')
-                    .order('created_at', { ascending: false });
+                    .select('*');
+
+                if (resolvedCountryFilter !== 'all') {
+                    query = query.eq('country_code', resolvedCountryFilter);
+                }
+
+                const { data, error } = await query.order('created_at', { ascending: false });
 
                 if (error) throw error;
                 setTaxRates(data || []);
@@ -593,7 +598,11 @@ function FinanceContent() {
                                 ? globalStats.balances[0].currency 
                                 : `${globalStats.balances[0].currency} (+${globalStats.balances.length - 1} more)`
                     } 
-                    change={resolvedCountryFilter === 'all' ? 'All active regions' : `Region: ${resolvedCountryFilter.toUpperCase()}`}
+                    change={
+                        globalStats.balances && globalStats.balances.length > 1
+                            ? `Active: ${globalStats.balances.map(b => b.currency).join(' · ')}`
+                            : resolvedCountryFilter === 'all' ? 'All active regions' : `Region: ${resolvedCountryFilter.toUpperCase()}`
+                    }
                     trend="neutral"
                     isLoading={isStatsLoading} 
                 />
@@ -606,7 +615,7 @@ function FinanceContent() {
                     } 
                     change={
                         globalStats.balances && globalStats.balances.length > 1 
-                            ? `Primary cash; others active` 
+                            ? globalStats.balances.slice(1).map(b => formatCurrency(b.total_cash, b.currency)).join(' · ')
                             : 'Available liquid funds'
                     }
                     trend="positive"
@@ -621,7 +630,7 @@ function FinanceContent() {
                     } 
                     change={
                         globalStats.balances && globalStats.balances.length > 1 
-                            ? `Primary credit; others active` 
+                            ? globalStats.balances.slice(1).map(b => formatCurrency(b.total_credit, b.currency)).join(' · ')
                             : 'Outstanding user credit'
                     }
                     trend="neutral"
@@ -636,7 +645,7 @@ function FinanceContent() {
                     } 
                     change={
                         globalStats.balances && globalStats.balances.length > 1 
-                            ? `Primary escrow; others active` 
+                            ? globalStats.balances.slice(1).map(b => formatCurrency(b.total_escrow, b.currency)).join(' · ')
                             : 'Escrow safety balance'
                     }
                     trend="neutral"

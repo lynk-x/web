@@ -5,7 +5,9 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import DataTable, { Column } from '@/components/shared/DataTable';
 import Badge, { BadgeVariant } from '@/components/shared/Badge';
 import Toggle from '@/components/shared/Toggle';
-import TableToolbar from '@/components/shared/TableToolbar';
+import Modal from '@/components/shared/Modal';
+import FormRow from '@/components/shared/FormRow';
+import Button from '@/components/shared/Button';
 import { useToast } from '@/components/ui/Toast';
 import type { ActionItem } from '@/types/shared';
 import adminStyles from '@/app/(protected)/dashboard/admin/page.module.css';
@@ -35,6 +37,14 @@ export default function FeatureFlagTab({
     const [flags, setFlags] = useState<FeatureFlag[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [currentPage, setCurrentPage] = useState(1);
+    const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+    const [isCreating, setIsCreating] = useState(false);
+    const [newFlag, setNewFlag] = useState({
+        key: '',
+        description: '',
+        is_enabled: false,
+        rollout_percent: 100
+    });
     const itemsPerPage = 8;
 
     const fetchFlags = useCallback(async () => {
@@ -57,9 +67,35 @@ export default function FeatureFlagTab({
 
     useEffect(() => {
         if (triggerCreate > 0) {
-            showToast('Flag creation moved to inline form. Use the Settings page.', 'info');
+            setNewFlag({ key: '', description: '', is_enabled: false, rollout_percent: 100 });
+            setIsCreateModalOpen(true);
         }
-    }, [triggerCreate, showToast]);
+    }, [triggerCreate]);
+
+    const handleCreateFlag = async () => {
+        const trimmedKey = newFlag.key.trim();
+        if (!trimmedKey) {
+            showToast('Feature flag key is required', 'error');
+            return;
+        }
+        setIsCreating(true);
+        try {
+            const { error } = await supabase.schema('api').rpc('upsert_feature_flag', {
+                p_key: trimmedKey,
+                p_is_enabled: newFlag.is_enabled,
+                p_description: newFlag.description.trim(),
+                p_rollout_percent: Math.min(100, Math.max(0, Number(newFlag.rollout_percent) || 0))
+            });
+            if (error) throw error;
+            showToast(`Feature flag "${trimmedKey}" saved`, 'success');
+            setIsCreateModalOpen(false);
+            fetchFlags();
+        } catch (error: unknown) {
+            showToast(getErrorMessage(error) || 'Failed to save feature flag', 'error');
+        } finally {
+            setIsCreating(false);
+        }
+    };
 
     const handleToggleFlag = async (key: string, currentValue: boolean) => {
         try {
@@ -178,6 +214,58 @@ export default function FeatureFlagTab({
                 onPageChange={setCurrentPage}
                 isLoading={isLoading}
             />
+
+            <Modal
+                isOpen={isCreateModalOpen}
+                onClose={() => setIsCreateModalOpen(false)}
+                title="Create Feature Flag"
+                footer={
+                    <>
+                        <Button variant="secondary" onClick={() => setIsCreateModalOpen(false)} disabled={isCreating}>
+                            Cancel
+                        </Button>
+                        <Button variant="primary" onClick={handleCreateFlag} disabled={isCreating || !newFlag.key.trim()}>
+                            {isCreating ? 'Saving...' : 'Create Flag'}
+                        </Button>
+                    </>
+                }
+            >
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                    <FormRow label="Flag Key">
+                        <input
+                            className={adminStyles.input}
+                            placeholder="e.g. enable_regional_payouts"
+                            value={newFlag.key}
+                            onChange={(e) => setNewFlag({ ...newFlag, key: e.target.value })}
+                        />
+                    </FormRow>
+                    <FormRow label="Description">
+                        <textarea
+                            className={adminStyles.textarea}
+                            placeholder="What this flag gates..."
+                            value={newFlag.description}
+                            onChange={(e) => setNewFlag({ ...newFlag, description: e.target.value })}
+                        />
+                    </FormRow>
+                    <FormRow label="Rollout Percentage (0-100)">
+                        <input
+                            type="number"
+                            min={0}
+                            max={100}
+                            className={adminStyles.input}
+                            value={newFlag.rollout_percent}
+                            onChange={(e) => setNewFlag({ ...newFlag, rollout_percent: Number(e.target.value) })}
+                        />
+                    </FormRow>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                        <span style={{ fontSize: '13px', fontWeight: 500 }}>Enabled on creation</span>
+                        <Toggle
+                            enabled={newFlag.is_enabled}
+                            onChange={() => setNewFlag({ ...newFlag, is_enabled: !newFlag.is_enabled })}
+                        />
+                    </div>
+                </div>
+            </Modal>
         </div>
     );
 }

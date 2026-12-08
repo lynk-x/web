@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { useRouter } from 'next/navigation';
 import styles from './AccountGovernanceDrawer.module.css';
 import { AdminAccount, KycVerification } from '@/types/admin';
 import { createClient } from '@/utils/supabase/client';
@@ -14,6 +15,7 @@ interface AccountGovernanceDrawerProps {
 }
 
 export default function AccountGovernanceDrawer({ account, onClose }: AccountGovernanceDrawerProps) {
+    const router = useRouter();
     const { showToast } = useToast();
     const supabase = useMemo(() => createClient(), []);
     const [activeTab, setActiveTab] = useState<'wallet' | 'kyc'>('kyc');
@@ -216,9 +218,33 @@ export default function AccountGovernanceDrawer({ account, onClose }: AccountGov
                         </>
                     ) : (
                         <>
-                            <button className={`${styles.button} ${styles.buttonPrimary}`}>Initiate Payout</button>
-                            <button className={styles.button}>View Full Ledger</button>
-                            <button className={`${styles.button} ${styles.buttonDanger}`}>Freeze Wallet</button>
+                            <button
+                                className={`${styles.button} ${styles.buttonPrimary}`}
+                                onClick={() => {
+                                    onClose();
+                                    router.push('/dashboard/admin/events?tab=payouts');
+                                }}
+                            >
+                                Initiate Payout
+                            </button>
+                            <button
+                                className={styles.button}
+                                onClick={() => {
+                                    onClose();
+                                    router.push(`/dashboard/admin/finance?tab=transactions&accountId=${account.id}`);
+                                }}
+                            >
+                                View Full Ledger
+                            </button>
+                            <button
+                                className={`${styles.button} ${styles.buttonDanger}`}
+                                onClick={() => {
+                                    onClose();
+                                    router.push(`/dashboard/admin/finance?tab=wallets&accountId=${account.id}`);
+                                }}
+                            >
+                                Freeze Wallet
+                            </button>
                         </>
                     )}
                 </div>
