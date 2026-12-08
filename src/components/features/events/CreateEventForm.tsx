@@ -151,12 +151,24 @@ const CreateEventForm = () => {
                     is_private: isPrivate,
                     currency: activeAccount.wallet_currency || 'KES',
                     status: 'published', // Default to published for now
-                    embedding
                 })
                 .select()
                 .single();
 
             if (eventError) throw eventError;
+
+            if (embedding && event?.id) {
+                const { error: embedError } = await supabase
+                    .schema('api')
+                    .rpc('save_embedding', {
+                        p_entity_type: 'event',
+                        p_entity_id: event.id,
+                        p_embedding: embedding,
+                    });
+                if (embedError) {
+                    console.error('Failed to save event embedding in database:', embedError);
+                }
+            }
 
             // 2. Handle Tags (Upsert approach)
             if (tags.length > 0) {

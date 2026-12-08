@@ -102,7 +102,8 @@ export default function AdminEventsPage() {
     );
 
     const fetchDashboardSummary = useCallback(async () => {
-        const { data, error } = await supabase.schema('api').rpc('get_events_stat_summary', {
+        const { data, error } = await supabase.schema('api').rpc('get_stat_summary', {
+            p_domain: 'events',
             p_country_code: resolvedCountryFilter
         });
         if (!error && data) {
@@ -409,7 +410,7 @@ export default function AdminEventsPage() {
         });
 
         await executeAction(
-            () => supabase.schema('api').rpc('bulk_moderate_events', {
+            () => supabase.schema('api').rpc('moderate_event', {
                 p_event_ids: ids,
                 p_created_ats: createdAts,
                 p_status: newStatus,
@@ -501,7 +502,7 @@ export default function AdminEventsPage() {
         }
 
         await executeAction(
-            () => supabase.schema('api').rpc('bulk_moderate_events', {
+            () => supabase.schema('api').rpc('moderate_event', {
                 p_event_ids: [event.id],
                 p_created_ats: [event.createdAt],
                 p_status: newStatus,

@@ -92,7 +92,7 @@ function KycVerificationsContent() {
         showToast(`Approving identity for ${v.account_name}...`, 'info');
         try {
             const { error } = await supabase.schema('api').rpc('moderate_kyc_verification', {
-                p_verification_id: v.id,
+                p_verification_ids: [v.id],
                 p_status: 'approved'
             });
 
@@ -109,7 +109,7 @@ function KycVerificationsContent() {
         showToast(`Rejecting identity request...`, 'info');
         try {
             const { error } = await supabase.schema('api').rpc('moderate_kyc_verification', {
-                p_verification_id: v.id,
+                p_verification_ids: [v.id],
                 p_status: 'rejected',
                 p_reason: reason
             });

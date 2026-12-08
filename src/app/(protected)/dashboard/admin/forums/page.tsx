@@ -81,7 +81,8 @@ function ForumsContent() {
     const [allForums, setAllForums] = useState<ForumAnalyticsRow[]>([]);
 
     const fetchDashboardSummary = useCallback(async () => {
-        const { data, error } = await supabase.schema('api').rpc('get_forums_stat_summary', {
+        const { data, error } = await supabase.schema('api').rpc('get_stat_summary', {
+            p_domain: 'forums',
             p_country_code: resolvedCountryFilter
         });
         if (!error && data) {
@@ -455,10 +456,10 @@ function ForumReportsTab({ eventId }: { eventId: string }) {
             variant: 'success',
             icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="20 6 9 17 4 12"></polyline></svg>,
             onClick: () => executeAction(
-                () => supabase.schema('api').rpc('moderate_report', { 
-                    p_report_id: report.id, 
+                () => supabase.schema('api').rpc('bulk_resolve_reports', {
+                    p_report_ids: [report.id],
                     p_report_created_at: report.createdAt,
-                    p_status: 'resolved' 
+                    p_status: 'resolved',
                 }),
                 {
                     loadingMessage: 'Resolving report...',
@@ -472,10 +473,10 @@ function ForumReportsTab({ eventId }: { eventId: string }) {
             variant: 'danger',
             icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>,
             onClick: () => executeAction(
-                () => supabase.schema('api').rpc('moderate_report', { 
-                    p_report_id: report.id, 
+                () => supabase.schema('api').rpc('bulk_resolve_reports', {
+                    p_report_ids: [report.id],
                     p_report_created_at: report.createdAt,
-                    p_status: 'dismissed' 
+                    p_status: 'dismissed',
                 }),
                 {
                     loadingMessage: 'Dismissing report...',

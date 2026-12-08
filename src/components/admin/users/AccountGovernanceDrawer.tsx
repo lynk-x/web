@@ -71,7 +71,7 @@ export default function AccountGovernanceDrawer({ account, onClose }: AccountGov
         setIsLoading(true);
         try {
             const { error } = await supabase.schema('api').rpc('moderate_kyc_verification', {
-                p_verification_id: verification.id,
+                p_verification_ids: [verification.id],
                 p_status: status,
                 p_reason: reason
             });

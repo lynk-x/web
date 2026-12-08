@@ -69,7 +69,8 @@ function CampaignsContent() {
     );
 
     const fetchDashboardSummary = useCallback(async () => {
-        const { data, error } = await supabase.schema('api').rpc('get_advertising_stat_summary', {
+        const { data, error } = await supabase.schema('api').rpc('get_stat_summary', {
+            p_domain: 'advertising',
             p_country_code: resolvedCountryFilter
         });
         if (!error && data) {
@@ -166,7 +167,7 @@ function CampaignsContent() {
             const withoutModeration = selectedCampaigns.filter(c => !c.moderationId);
 
             if (withModeration.length > 0) {
-                const { error } = await supabase.schema('api').rpc('bulk_moderate_items', {
+                const { error } = await supabase.schema('api').rpc('moderate_item', {
                     p_moderation_ids: withModeration.map(c => c.moderationId),
                     p_status: newStatus === 'active' ? 'approved' : 'rejected',
                     p_reason: `Bulk status update to ${newStatus} via Admin Dashboard.`

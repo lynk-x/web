@@ -187,7 +187,11 @@ const TagLibraryTab = forwardRef<TagLibraryTabHandle, TagLibraryTabProps>(functi
                     if (vector && vector.length > 0) {
                         const { error: embedError } = await supabase
                             .schema('api')
-                            .rpc('admin_save_tag_embedding', { p_tag_id: tagId, p_embedding: vector });
+                            .rpc('save_embedding', {
+                                p_entity_type: 'tag',
+                                p_entity_id: tagId,
+                                p_embedding: vector,
+                            });
                         if (embedError) {
                             console.error('[Embedding] Failed to save tag embedding:', embedError);
                         }

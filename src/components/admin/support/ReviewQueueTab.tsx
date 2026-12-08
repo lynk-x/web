@@ -70,7 +70,7 @@ export default function ReviewQueueTab({
     const handleModerate = async (entry: ModerationEntry, status: string) => {
         try {
             const { error } = await supabase.schema('api').rpc('moderate_item', {
-                p_moderation_id: entry.id,
+                p_moderation_ids: [entry.id],
                 p_status: status,
                 p_reason: 'Reviewed via administrative dashboard'
             });
@@ -85,22 +85,16 @@ export default function ReviewQueueTab({
     const handleBulkModerate = async (status: string) => {
         if (selectedIds.size === 0) return;
         try {
-            const results = await Promise.all(Array.from(selectedIds).map(id => {
-                const entry = items.find(i => i.id === id);
-                if (!entry) return Promise.resolve({ error: null });
-                return supabase.schema('api').rpc('moderate_item', {
-                    p_moderation_id: entry.id,
-                    p_status: status,
-                    p_reason: 'Reviewed via administrative dashboard'
-                });
-            }));
-            const failed = results.filter(r => r && r.error);
-            if (failed.length > 0) {
-                showToast(getErrorMessage(failed[0].error), 'error');
-                return;
-            }
+            const ids = Array.from(selectedIds).filter(id => items.some(i => i.id === id));
+            if (ids.length === 0) return;
+            const { error } = await supabase.schema('api').rpc('moderate_item', {
+                p_moderation_ids: ids,
+                p_status: status,
+                p_reason: 'Reviewed via administrative dashboard'
+            });
+            if (error) throw error;
             setSelectedIds(new Set());
-            showToast(`Updated ${selectedIds.size} items to ${status}`, 'success');
+            showToast(`Updated ${ids.length} items to ${status}`, 'success');
             fetchQueue();
         } catch (err: unknown) {
             showToast(getErrorMessage(err), 'error');

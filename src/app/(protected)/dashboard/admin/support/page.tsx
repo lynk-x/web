@@ -44,7 +44,9 @@ function SupportContent() {
     const fetchSummary = useCallback(async () => {
         setIsLoading(true);
         try {
-            const { data, error } = await supabase.schema('api').rpc('get_moderation_stat_summary');
+            const { data, error } = await supabase.schema('api').rpc('get_stat_summary', {
+                p_domain: 'moderation'
+            });
             if (!error && data) setSummary(data);
         } finally {
             setIsLoading(false);

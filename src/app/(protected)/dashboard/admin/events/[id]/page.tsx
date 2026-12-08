@@ -195,8 +195,8 @@ function AdminEventDetailContent({ params }: { params: Promise<{ id: string }> }
 
         try {
             const { error } = await supabase.schema('api').rpc('moderate_event', {
-                p_event_id: event.id,
-                p_created_at: event.created_at,
+                p_event_ids: [event.id],
+                p_created_ats: [event.created_at],
                 p_status: status,
                 p_reason: `${label} by platform admin`,
             });

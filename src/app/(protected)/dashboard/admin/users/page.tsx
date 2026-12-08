@@ -62,7 +62,9 @@ function AccountsContent() {
     );
 
     const fetchSummary = useCallback(async () => {
-        const { data, error } = await supabase.schema('api').rpc('get_users_stat_summary');
+        const { data, error } = await supabase.schema('api').rpc('get_stat_summary', {
+            p_domain: 'users'
+        });
         if (!error && data) setSummary(data);
     }, [supabase]);
 

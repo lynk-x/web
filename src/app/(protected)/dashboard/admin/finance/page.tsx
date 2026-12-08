@@ -154,7 +154,8 @@ function FinanceContent() {
     const fetchGlobalStats = useCallback(async () => {
         setIsStatsLoading(true);
         try {
-            const { data, error } = await supabase.schema('api').rpc('get_finance_stat_summary', {
+            const { data, error } = await supabase.schema('api').rpc('get_stat_summary', {
+                p_domain: 'finance',
                 p_country_code: resolvedCountryFilter
             });
             if (error) throw error;

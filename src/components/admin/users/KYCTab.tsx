@@ -108,10 +108,10 @@ const KYCTab: React.FC<KYCTabProps> = ({ searchTerm, onSearchChange, statusFilte
 
         setIsBulkLoading(true);
         try {
-            const { error } = await supabase.schema('api').rpc('bulk_update_kyc_status', {
+            const { error } = await supabase.schema('api').rpc('moderate_kyc_verification', {
                 p_verification_ids: Array.from(selectedIds),
-                p_new_status: action === 'approve' ? 'approved' : 'rejected',
-                p_rejection_reason: reason || null
+                p_status: action === 'approve' ? 'approved' : 'rejected',
+                p_reason: reason || null
             });
 
             if (error) throw error;

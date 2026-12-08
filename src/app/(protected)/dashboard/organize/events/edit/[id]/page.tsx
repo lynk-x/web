@@ -236,9 +236,12 @@ export default function EditEventPage() {
                 );
                 if (vector && vector.length === 384) {
                     const { error: embedError } = await supabase
-                        .from('events')
-                        .update({ embedding: vector })
-                        .eq('id', eventId);
+                        .schema('api')
+                        .rpc('save_embedding', {
+                            p_entity_type: 'event',
+                            p_entity_id: eventId,
+                            p_embedding: vector,
+                        });
                     if (embedError) {
                         console.error('Failed to update event embedding in database:', embedError);
                     }

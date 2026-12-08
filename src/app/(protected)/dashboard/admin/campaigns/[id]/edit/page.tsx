@@ -209,9 +209,11 @@ export default function AdminEditCampaignPage({ params }: { params: Promise<{ id
                     if (vector && vector.length > 0) {
                         const { error: embedError } = await supabase
                             .schema('api')
-                            .from('v1_campaigns')
-                            .update({ embedding: vector })
-                            .eq('id', campaignId);
+                            .rpc('save_embedding', {
+                                p_entity_type: 'campaign',
+                                p_entity_id: campaignId,
+                                p_embedding: vector,
+                            });
                         if (embedError) {
                             console.error('[Embedding] Failed to save campaign embedding:', embedError);
                         }

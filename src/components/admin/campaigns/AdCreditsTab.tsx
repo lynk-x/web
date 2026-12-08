@@ -172,7 +172,10 @@ export default function AdCreditsTab({
         try {
             const { error } = await supabase
                 .schema('api')
-                .rpc('admin_revoke_campaign_credit', { p_credit_id: credit.id });
+                .rpc('bulk_manage_campaign_credits', {
+                    p_credit_ids: [credit.id],
+                    p_action: 'revoke',
+                });
             if (error) throw error;
             showToast('Credit revoked.', 'success');
             fetchCredits();

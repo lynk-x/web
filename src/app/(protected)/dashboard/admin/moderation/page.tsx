@@ -40,7 +40,9 @@ export default function AdminModerationPage() {
     const [selectedEntry, setSelectedEntry] = useState<ModerationEntry | null>(null);
 
     const fetchDashboardSummary = useCallback(async () => {
-        const { data, error } = await supabase.schema('api').rpc('get_moderation_stat_summary');
+        const { data, error } = await supabase.schema('api').rpc('get_stat_summary', {
+            p_domain: 'moderation'
+        });
         if (error) {
             return;
         }
@@ -108,7 +110,7 @@ export default function AdminModerationPage() {
         showToast(`Approving ${entry.item_type}...`, 'info');
         try {
             const { error } = await supabase.schema('api').rpc('moderate_item', {
-                p_moderation_id: entry.id,
+                p_moderation_ids: [entry.id],
                 p_status: 'approved',
                 p_reason: 'Approved via Admin Moderation Dashboard.'
             });
@@ -134,7 +136,7 @@ export default function AdminModerationPage() {
         showToast(`Rejecting ${selectedEntry.item_type}...`, 'info');
         try {
             const { error } = await supabase.schema('api').rpc('moderate_item', {
-                p_moderation_id: selectedEntry.id,
+                p_moderation_ids: [selectedEntry.id],
                 p_status: 'rejected',
                 p_reason: reason
             });
@@ -172,7 +174,7 @@ export default function AdminModerationPage() {
         showToast(`Approving ${selectedIds.size} items...`, 'info');
         try {
             const ids = Array.from(selectedIds);
-            const { error } = await supabase.schema('api').rpc('bulk_moderate_items', {
+            const { error } = await supabase.schema('api').rpc('moderate_item', {
                 p_moderation_ids: ids,
                 p_status: 'approved',
                 p_reason: 'Bulk approved via Admin Moderation Dashboard.'
@@ -200,7 +202,7 @@ export default function AdminModerationPage() {
         const ids = Array.from(selectedIds);
         showToast(`Rejecting ${ids.length} items...`, 'info');
         try {
-            const { error } = await supabase.schema('api').rpc('bulk_moderate_items', {
+            const { error } = await supabase.schema('api').rpc('moderate_item', {
                 p_moderation_ids: ids,
                 p_status: 'rejected',
                 p_reason: reason
