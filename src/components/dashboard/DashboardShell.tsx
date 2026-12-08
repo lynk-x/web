@@ -4,7 +4,6 @@ import { usePathname } from 'next/navigation';
 import Sidebar from './Sidebar';
 import BottomTabBar from './BottomTabBar';
 import MobileTopBar from './MobileTopBar';
-import DesktopHandoff from './DesktopHandoff';
 import { usesBottomTabBar } from './mobileReady';
 import SupportFAB from './SupportFAB';
 import { modeFromPathname } from './sidebarNav';
@@ -37,7 +36,6 @@ const DashboardShell = ({ children }: { children: React.ReactNode }) => {
             <div className={styles.column}>
                 <MobileTopBar />
                 <main className={`${styles.mainInColumn} ${hasBottomBar ? styles.withTabBar : ''} dashboard-scroll`}>
-                    <DesktopHandoff />
                     {children}
                 </main>
             </div>

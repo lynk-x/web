@@ -273,7 +273,26 @@ function GlobalComplianceContent() {
                 searchPlaceholder="Search KYC parameters..."
                 searchValue={searchTerm}
                 onSearchChange={setSearchTerm}
-            />
+            >
+                {activeTab === 'kyc-limits' && (
+                    <button className={adminStyles.btnPrimary} onClick={() => {
+                        setEditingKycLimit(null);
+                        setKycLimitsForm(emptyKycLimitsForm);
+                        setIsKycLimitsModalOpen(true);
+                    }}>
+                        + Add KYC Limits
+                    </button>
+                )}
+                {activeTab === 'kyc-requirements' && (
+                    <button className={adminStyles.btnPrimary} onClick={() => {
+                        setEditingKycRequirement(null);
+                        setKycRequirementsForm(emptyKycRequirementsForm);
+                        setIsKycRequirementsModalOpen(true);
+                    }}>
+                        + Add KYC Requirements
+                    </button>
+                )}
+            </TableToolbar>
 
             <Tabs value={activeTab} onValueChange={handleTabChange}>
                 <div className={adminStyles.tabsHeaderRow} style={{ borderBottom: 'none', marginTop: '16px' }}>
@@ -282,27 +301,6 @@ function GlobalComplianceContent() {
                         <TabsTrigger value="kyc-requirements">KYC Requirements</TabsTrigger>
                         <TabsTrigger value="kyc-providers">KYC Providers</TabsTrigger>
                     </TabsList>
-
-                    <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-                        {activeTab === 'kyc-limits' && (
-                            <button className={adminStyles.btnPrimary} onClick={() => {
-                                setEditingKycLimit(null);
-                                setKycLimitsForm(emptyKycLimitsForm);
-                                setIsKycLimitsModalOpen(true);
-                            }}>
-                                + Add KYC Limits
-                            </button>
-                        )}
-                        {activeTab === 'kyc-requirements' && (
-                            <button className={adminStyles.btnPrimary} onClick={() => {
-                                setEditingKycRequirement(null);
-                                setKycRequirementsForm(emptyKycRequirementsForm);
-                                setIsKycRequirementsModalOpen(true);
-                            }}>
-                                + Add KYC Requirements
-                            </button>
-                        )}
-                    </div>
                 </div>
 
                 <TabsContent value="kyc-limits">

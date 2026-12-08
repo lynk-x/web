@@ -316,7 +316,17 @@ function GlobalFinanceContent() {
                 searchPlaceholder="Search wallets, tax rates, currency, providers, or plans..."
                 searchValue={searchTerm}
                 onSearchChange={setSearchTerm}
-            />
+            >
+                {activeTab === 'tax-rates' && (
+                    <button className={adminStyles.btnPrimary} onClick={() => {
+                        setEditingTaxRate(null);
+                        setTaxForm({ display_name: '', country_code: 'KE', applicable_reason: 'ticket_sale', rate_percent: 0, is_inclusive: true });
+                        setIsTaxModalOpen(true);
+                    }}>
+                        + Add Tax Rate
+                    </button>
+                )}
+            </TableToolbar>
 
             <Tabs value={activeTab} onValueChange={handleTabChange}>
                 <div className={adminStyles.tabsHeaderRow} style={{ borderBottom: 'none', marginTop: '16px' }}>
@@ -340,15 +350,6 @@ function GlobalFinanceContent() {
                                 currentValue={walletStatusFilter}
                                 onChange={setWalletStatusFilter}
                             />
-                        )}
-                        {activeTab === 'tax-rates' && (
-                            <button className={adminStyles.btnPrimary} onClick={() => {
-                                setEditingTaxRate(null);
-                                setTaxForm({ display_name: '', country_code: 'KE', applicable_reason: 'ticket_sale', rate_percent: 0, is_inclusive: true });
-                                setIsTaxModalOpen(true);
-                            }}>
-                                + Add Tax Rate
-                            </button>
                         )}
                         {activeTab === 'fx-rates' && (
                             <button

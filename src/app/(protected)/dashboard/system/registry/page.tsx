@@ -34,7 +34,28 @@ function RegistryContent() {
                 searchPlaceholder="Search tags, types, or disclaimers..." 
                 searchValue={searchTerm} 
                 onSearchChange={setSearchTerm} 
-            />
+            >
+                {activeTab === 'disclaimer' && (
+                    <button className={adminStyles.btnPrimary} onClick={() => disclaimerRef.current?.openCreate()}>
+                        + New Disclaimer
+                    </button>
+                )}
+                {activeTab === 'tags' && (
+                    <button className={adminStyles.btnPrimary} onClick={() => tagsRef.current?.openCreate()}>
+                        + Add Tag
+                    </button>
+                )}
+                {activeTab === 'types' && (
+                    <button className={adminStyles.btnPrimary} onClick={() => typesRef.current?.openCreate()}>
+                        + New Type
+                    </button>
+                )}
+                {activeTab === 'logic' && (
+                    <button className={adminStyles.btnPrimary} onClick={() => logicRef.current?.openCreate()}>
+                        + Create Mapping
+                    </button>
+                )}
+            </TableToolbar>
 
             <Tabs value={activeTab} onValueChange={(id) => handleTabChange(id as RegistryTab)} className={adminStyles.tabsReset}>
                 <div className={adminStyles.tabsHeaderRow}>
@@ -44,29 +65,6 @@ function RegistryContent() {
                         <TabsTrigger value="types">Tag Types</TabsTrigger>
                         <TabsTrigger value="logic">Category Logic</TabsTrigger>
                     </TabsList>
-
-                    <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-                        {activeTab === 'disclaimer' && (
-                            <button className={adminStyles.btnPrimary} onClick={() => disclaimerRef.current?.openCreate()}>
-                                + New Disclaimer
-                            </button>
-                        )}
-                        {activeTab === 'tags' && (
-                            <button className={adminStyles.btnPrimary} onClick={() => tagsRef.current?.openCreate()}>
-                                + Add Tag
-                            </button>
-                        )}
-                        {activeTab === 'types' && (
-                            <button className={adminStyles.btnPrimary} onClick={() => typesRef.current?.openCreate()}>
-                                + New Type
-                            </button>
-                        )}
-                        {activeTab === 'logic' && (
-                            <button className={adminStyles.btnPrimary} onClick={() => logicRef.current?.openCreate()}>
-                                + Create Mapping
-                            </button>
-                        )}
-                    </div>
                 </div>
 
                 <TabsContent value="disclaimer">

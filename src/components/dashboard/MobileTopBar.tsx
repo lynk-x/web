@@ -8,17 +8,22 @@ import { useAuth } from '@/context/AuthContext';
 import { useOrganization } from '@/context/OrganizationContext';
 import { useAccountPermissions } from '@/hooks/useAccountPermissions';
 import { modeFromPathname, navGroups } from './sidebarNav';
-import { usesBottomTabBar } from './mobileReady';
 import NotificationBellButton from './NotificationBellButton';
 import OrganizationSwitcher from './OrganizationSwitcher';
 import styles from './MobileTopBar.module.css';
 
+const MODE_TITLES = {
+    events: 'Events Dashboard',
+    ads: 'Ads Manager',
+    admin: 'Admin Dashboard',
+    system: 'System Control',
+} as const;
+
 /**
- * Top bar for all dashboard workspaces below 1024 px.
+ * Top bar and slide-over navigation menu for all dashboard workspaces below 1024 px.
  *
- * Carries what the sidebar's footer and banner hold on desktop: the account switcher, the notification bell and
- * the unverified-email reminder. For workspaces with more than 5 routes (`admin` and `system`), also provides
- * a slide-over navigation drawer button since `BottomTabBar` is sized for 5-tab workspaces (`events` and `ads`).
+ * Displays the menu toggle on the left, the centered combined Lynk-X logo, and the notification bell on the right.
+ * The slide-over menu holds the workspace navigation links and places `OrganizationSwitcher` in the menu footer.
  */
 const MobileTopBar = () => {
     const pathname = usePathname();
@@ -28,7 +33,6 @@ const MobileTopBar = () => {
     const [drawerOpen, setDrawerOpen] = useState(false);
 
     const mode = useMemo(() => modeFromPathname(pathname), [pathname]);
-    const showDrawerToggle = !usesBottomTabBar(mode);
     const isUnverified = user && !user.email_confirmed_at;
 
     // Close the drawer automatically on navigation.
@@ -58,41 +62,47 @@ const MobileTopBar = () => {
                     <div className={styles.verify}>Verify your email to unlock all features</div>
                 )}
                 <div className={styles.row}>
-                    {showDrawerToggle && (
-                        <button
-                            type="button"
-                            className={styles.menuBtn}
-                            onClick={() => setDrawerOpen((prev) => !prev)}
-                            aria-label={drawerOpen ? 'Close navigation menu' : 'Open navigation menu'}
-                            aria-expanded={drawerOpen}
-                        >
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                {drawerOpen ? (
-                                    <>
-                                        <line x1="18" y1="6" x2="6" y2="18" />
-                                        <line x1="6" y1="6" x2="18" y2="18" />
-                                    </>
-                                ) : (
-                                    <>
-                                        <line x1="3" y1="6" x2="21" y2="6" />
-                                        <line x1="3" y1="12" x2="21" y2="12" />
-                                        <line x1="3" y1="18" x2="21" y2="18" />
-                                    </>
-                                )}
-                            </svg>
-                        </button>
-                    )}
+                    <button
+                        type="button"
+                        className={styles.menuBtn}
+                        onClick={() => setDrawerOpen((prev) => !prev)}
+                        aria-label={drawerOpen ? 'Close navigation menu' : 'Open navigation menu'}
+                        aria-expanded={drawerOpen}
+                    >
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            {drawerOpen ? (
+                                <>
+                                    <line x1="18" y1="6" x2="6" y2="18" />
+                                    <line x1="6" y1="6" x2="18" y2="18" />
+                                </>
+                            ) : (
+                                <>
+                                    <line x1="3" y1="6" x2="21" y2="6" />
+                                    <line x1="3" y1="12" x2="21" y2="12" />
+                                    <line x1="3" y1="18" x2="21" y2="18" />
+                                </>
+                            )}
+                        </svg>
+                    </button>
+
                     <Link href="/" className={styles.logo} aria-label="Lynk-X home">
-                        <Image src="/lynk-x_logo.svg" alt="" width={40} height={40} priority />
+                        <Image
+                            src="/lynk-x_combined_logo.svg"
+                            alt="Lynk-X"
+                            width={140}
+                            height={32}
+                            priority
+                            className={styles.combinedLogo}
+                        />
                     </Link>
-                    <div className={styles.switcher}>
-                        <OrganizationSwitcher pos="top" variant="compact" />
+
+                    <div className={styles.bellSlot}>
+                        <NotificationBellButton variant="icon" />
                     </div>
-                    <NotificationBellButton variant="icon" />
                 </div>
             </header>
 
-            {showDrawerToggle && drawerOpen && (
+            {drawerOpen && (
                 <div className={styles.drawerBackdrop} onClick={() => setDrawerOpen(false)} role="presentation">
                     <nav
                         className={styles.drawer}
@@ -101,7 +111,7 @@ const MobileTopBar = () => {
                     >
                         <div className={styles.drawerHeader}>
                             <span className={styles.drawerTitle}>
-                                {mode === 'admin' ? 'Admin Dashboard' : 'System Control'}
+                                {MODE_TITLES[mode]}
                             </span>
                             <button
                                 type="button"
@@ -120,7 +130,9 @@ const MobileTopBar = () => {
                                 <div key={group.title ?? idx} className={styles.drawerGroup}>
                                     {group.title && <div className={styles.drawerGroupTitle}>{group.title}</div>}
                                     {group.items.map((item) => {
-                                        const isActive = pathname === item.href;
+                                        const normalizedPath = pathname.replace(/^\/ads/, '/dashboard/ads');
+                                        const normalizedHref = item.href.replace(/^\/ads/, '/dashboard/ads');
+                                        const isActive = normalizedPath === normalizedHref;
                                         return (
                                             <Link
                                                 key={item.href}
@@ -135,6 +147,9 @@ const MobileTopBar = () => {
                                     })}
                                 </div>
                             ))}
+                        </div>
+                        <div className={styles.drawerFooter}>
+                            <OrganizationSwitcher pos="bottom" />
                         </div>
                     </nav>
                 </div>
