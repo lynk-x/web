@@ -1,13 +1,23 @@
 .sidebar {
     width: 260px;
     height: 100vh;
+    background-color: var(--color-utility-primaryBackground);
     border-right: 1px solid var(--color-interface-outline);
     display: flex;
     flex-direction: column;
     position: fixed;
     top: 0;
     left: 0;
-    z-index: 100;
+    z-index: 260;
+    transition: width 0.25s ease, transform 0.25s ease;
+}
+
+.backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 250;
+    background: rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(4px);
 }
 
 .verificationBanner {
@@ -31,14 +41,45 @@
     font-weight: 600;
 }
 
-.logoContainer {
+.logoHeader {
+    position: relative;
     height: 80px;
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 0 var(--spacing-lg);
     border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.logoContainer {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+}
+
+.logoIcon {
+    opacity: 0;
+    width: 0;
+    height: 36px;
+    flex: none;
+    transform: translateX(-8px);
+    transition: opacity 0.22s ease, transform 0.25s ease, width 0.25s ease;
+}
+
+.logoCombined {
+    opacity: 1;
+    width: 100%;
+    height: auto;
+    object-fit: contain;
+    transform: translateX(0);
+    transition: opacity 0.22s ease, transform 0.25s ease, width 0.25s ease;
+}
+
+.railToggleBtn {
+    display: none;
 }
 
 .modeContextSection {
@@ -219,9 +260,137 @@
         background-position: 200% 0;
     }
 }
-/* Below 1024 px the events and ads workspaces navigate with the mobile top bar and bottom tabs instead. */
-@media (max-width: 1023.98px) {
-    .hideBelowDesktop {
+.navIcon {
+    color: inherit;
+    display: flex;
+    align-items: center;
+    flex: none;
+}
+
+.navLabel {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.expandedFooter {
+    margin-top: auto;
+}
+
+.railFooter {
+    display: none;
+}
+
+.railOrgBtn {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    overflow: hidden;
+    border-radius: 50%;
+    border: 1px solid var(--color-interface-outline);
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--color-utility-primaryText);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: border-color 0.2s, transform 0.2s;
+}
+
+.railOrgAvatar {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.railOrgBtn:hover {
+    border-color: var(--color-brand-primary);
+    color: var(--color-brand-primary);
+}
+
+/* ─── Tablets (640 px – 1023 px): fixed 64px icon rail, expandable to 260px ───── */
+@media (min-width: 640px) and (max-width: 1023.98px) {
+    .sidebar:not(.tabletExpanded) {
+        width: 64px;
+    }
+
+    .sidebar:not(.tabletExpanded) .logoHeader {
+        padding: 0;
+    }
+
+    .sidebar:not(.tabletExpanded) .logoIcon {
+        opacity: 1;
+        width: 36px;
+        transform: translateX(0);
+    }
+
+    .sidebar:not(.tabletExpanded) .logoCombined {
+        opacity: 0;
+        width: 0;
+        transform: translateX(8px);
+        pointer-events: none;
+    }
+
+    .sidebar:not(.tabletExpanded) .bannerText,
+    .sidebar:not(.tabletExpanded) .modeContextSection,
+    .sidebar:not(.tabletExpanded) .navLabel,
+    .sidebar:not(.tabletExpanded) .expandedFooter {
+        display: none;
+    }
+
+    .sidebar:not(.tabletExpanded) .nav {
+        padding: var(--spacing-md) var(--spacing-xs);
+    }
+
+    .sidebar:not(.tabletExpanded) .navItem {
+        justify-content: center;
+        padding: 12px;
+        gap: 0;
+    }
+
+    .sidebar:not(.tabletExpanded) .railFooter {
+        margin-top: auto;
+        padding: var(--spacing-md) 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .railToggleBtn {
+        position: absolute;
+        right: -12px;
+        top: 28px;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        border: 1px solid var(--color-interface-outline);
+        background: var(--color-interface-surface);
+        color: var(--color-utility-primaryText);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        z-index: 2;
+    }
+}
+
+/* ─── Phones (< 640 px): slide-over drawer toggled from MobileTopBar ─────────── */
+@media (max-width: 639.98px) {
+    .sidebar {
+        transform: translateX(-100%);
+    }
+
+    .sidebar.mobileOpen {
+        transform: translateX(0);
+    }
+}
+
+@media (min-width: 1024px) {
+    .backdrop {
         display: none;
     }
 }

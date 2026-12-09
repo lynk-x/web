@@ -40,6 +40,17 @@
     padding-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--spacing-lg));
 }
 
+@media (min-width: 640px) and (max-width: 1023.98px) {
+    .column {
+        margin-left: 64px;
+        max-width: calc(100vw - 64px);
+    }
+
+    .mainInColumn {
+        padding: var(--spacing-xl);
+    }
+}
+
 @media (min-width: 1024px) {
     .column {
         margin-left: 260px;
