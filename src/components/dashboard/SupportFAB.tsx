@@ -3,8 +3,6 @@
 import React from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import styles from './SupportFAB.module.css';
-import { modeFromPathname } from './sidebarNav';
-import { usesBottomTabBar } from './mobileReady';
 
 export default function SupportFAB() {
     const router = useRouter();
@@ -25,15 +23,12 @@ export default function SupportFAB() {
         return null;
     }
 
-    // Events and ads show a bottom tab bar below 1024 px; lift the button clear of it.
-    const hasTabBar = usesBottomTabBar(modeFromPathname(pathname));
-
     const handleClick = () => {
         router.push('/dashboard/support');
     };
 
     return (
-        <div className={`${styles.fabContainer} ${hasTabBar ? styles.aboveTabBar : ''}`}>
+        <div className={styles.fabContainer}>
             <button 
                 className={styles.fabButton}
                 onClick={handleClick}

@@ -54,6 +54,8 @@ export interface Column<T> {
     width?: string;
     /** Marks this column as the card title on phones, where rows stack as cards. Defaults to the first column. */
     primary?: boolean;
+    /** Optional mobile card slot hint ('title' | 'status' | 'meta'). Defaults to auto-detecting 'Status'. */
+    mobileRole?: 'title' | 'status' | 'meta';
 }
 
 /** Props for the generic `DataTable` component. */

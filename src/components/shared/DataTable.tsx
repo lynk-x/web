@@ -58,8 +58,14 @@ function DataTable<T extends { id: string | number }>({
 }: DataTableProps<T>) {
     const { allSelected, isIndeterminate } = useTableSelection(data, selectedIds);
 
-    // The title column on phones: the one marked primary, otherwise the first.
-    const titleIndex = Math.max(0, columns.findIndex((col) => col.primary));
+    // The title column on phones: marked primary / mobileRole='title', otherwise the first.
+    const titleIndex = Math.max(0, columns.findIndex((col) => col.primary || col.mobileRole === 'title'));
+
+    // Status column on phones: explicit mobileRole='status' or first column named 'Status'.
+    const explicitStatusIndex = columns.findIndex((col, idx) => idx !== titleIndex && col.mobileRole === 'status');
+    const statusIndex = explicitStatusIndex !== -1
+        ? explicitStatusIndex
+        : columns.findIndex((col, idx) => idx !== titleIndex && col.header.trim().toLowerCase() === 'status');
 
     // Total columns = checkbox + user columns + optional actions column
     const totalColumns = columns.length + (onSelect ? 1 : 0) + (getActions ? 1 : 0);
@@ -112,26 +118,54 @@ function DataTable<T extends { id: string | number }>({
                             )}
 
                             {/* Data cells */}
-                            {/* data-label and data-first drive the stacked card layout on phones (see the CSS). */}
+                            {/* data-first, data-status, and data-meta drive the native list-item card layout on phones. */}
                             {columns.map((col, idx) => (
                                 <td
                                     key={idx}
                                     style={col.cellStyle}
                                     data-label={col.header}
                                     data-first={idx === titleIndex ? '' : undefined}
+                                    data-status={idx === statusIndex ? '' : undefined}
+                                    data-meta={idx !== titleIndex && idx !== statusIndex ? '' : undefined}
                                 >
                                     {col.render(item, rowIndex)}
                                 </td>
                             ))}
 
                             {/* Row actions */}
-                            {getActions && (
-                                <td className={styles.actionsCell} style={{ paddingLeft: '0', textAlign: 'right', width: '80px' }}>
-                                    <div className={styles.actions}>
-                                        <TableRowActions actions={getActions(item)} />
-                                    </div>
-                                </td>
-                            )}
+                            {getActions && (() => {
+                                const rowActions = getActions(item);
+                                const clickableActions = rowActions.filter(
+                                    (action): action is Exclude<ActionItem, { divider: true }> => !('divider' in action && action.divider)
+                                );
+                                return (
+                                    <td className={styles.actionsCell} style={{ paddingLeft: '0', textAlign: 'right', width: '80px' }}>
+                                        <div className={styles.actions}>
+                                            <TableRowActions actions={rowActions} />
+                                        </div>
+                                        {clickableActions.length > 0 && (
+                                            <div className={styles.mobileCardActions}>
+                                                {clickableActions.map((action, actionIdx) => (
+                                                    <button
+                                                        key={actionIdx}
+                                                        type="button"
+                                                        disabled={action.disabled}
+                                                        className={`${styles.mobileActionBtn} ${action.variant ? styles[`mobileAction_${action.variant}`] ?? '' : ''}`}
+                                                        onClick={(e) => {
+                                                            e.preventDefault();
+                                                            e.stopPropagation();
+                                                            if (!action.disabled) action.onClick();
+                                                        }}
+                                                    >
+                                                        {action.icon && <span className={styles.mobileActionIcon}>{action.icon}</span>}
+                                                        <span>{action.label}</span>
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        )}
+                                    </td>
+                                );
+                            })()}
                         </tr>
                     ))}
 

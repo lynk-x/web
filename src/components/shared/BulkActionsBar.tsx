@@ -1,7 +1,8 @@
 "use client";
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import styles from './BulkActionsBar.module.css';
+import { setActiveBulkActions } from './mobileBulkActionsStore';
 
 export type { BulkAction } from '@/types/shared';
 import type { BulkAction } from '@/types/shared';
@@ -15,7 +16,8 @@ interface BulkActionsBarProps {
 
 /**
  * Standardized bar for bulk operations on selected table items.
- * Appears when items are selected and provides a unified UI for batch actions.
+ * Appears when items are selected and provides a unified UI for batch actions,
+ * while publishing active actions to the mobile appbar bulk-actions menu.
  */
 const BulkActionsBar: React.FC<BulkActionsBarProps> = ({
     selectedCount,
@@ -23,6 +25,17 @@ const BulkActionsBar: React.FC<BulkActionsBarProps> = ({
     onCancel,
     itemTypeLabel = "items"
 }) => {
+    useEffect(() => {
+        if (selectedCount > 0) {
+            setActiveBulkActions({ selectedCount, actions, onCancel, itemTypeLabel });
+        } else {
+            setActiveBulkActions(null);
+        }
+        return () => {
+            setActiveBulkActions(null);
+        };
+    }, [selectedCount, actions, onCancel, itemTypeLabel]);
+
     if (selectedCount === 0) return null;
 
     return (

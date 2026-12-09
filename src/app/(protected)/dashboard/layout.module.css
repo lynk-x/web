@@ -37,11 +37,6 @@
     padding-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--spacing-lg));
 }
 
-.withTabBar {
-    /* Clear the fixed bottom tab bar (56px) plus the phone's home indicator. */
-    padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px) + var(--spacing-lg));
-}
-
 @media (min-width: 1024px) {
     .column {
         margin-left: 260px;
@@ -53,10 +48,9 @@
     }
 }
 
-
-/* A page with docked actions (PageHeader dockActionsOnMobile) needs room for that 68px bar above the tab bar. */
+/* A page with docked actions (PageHeader dockActionsOnMobile) needs room for that 68px bar. */
 @media (max-width: 639.98px) {
     :global(body[data-docked-actions]) .mainInColumn {
-        padding-bottom: calc(56px + 68px + env(safe-area-inset-bottom, 0px) + var(--spacing-lg));
+        padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px) + var(--spacing-lg));
     }
 }

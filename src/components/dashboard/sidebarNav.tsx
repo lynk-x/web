@@ -22,10 +22,8 @@ export interface NavItem {
     mobileLabel?: string;
 }
 
-/** A group of navigation items with an optional title. */
+/** A group of navigation items. */
 export interface NavGroup {
-    /** Optional title for the group. */
-    title?: string;
     /** List of items in this group. */
     items: NavItem[];
 }
@@ -65,7 +63,6 @@ export const navGroups: Record<DashboardMode, NavGroup[]> = {
             ]
         },
         {
-            title: 'Management',
             items: [
                 {
                     name: 'Events', href: '/dashboard/organize/events', permission: 'can_view_events', icon: (
@@ -88,7 +85,6 @@ export const navGroups: Record<DashboardMode, NavGroup[]> = {
             ]
         },
         {
-            title: 'Intelligence',
             items: [
                 {
                     name: 'Analytics', href: '/dashboard/organize/analytics', mobileLabel: 'Analytics', permission: 'can_view_analytics', icon: (
@@ -101,7 +97,6 @@ export const navGroups: Record<DashboardMode, NavGroup[]> = {
             ]
         },
         {
-            title: 'Configuration',
             items: [
                 {
                     name: 'Settings', href: '/dashboard/organize/settings', permission: 'can_manage_roles', icon: (
@@ -129,7 +124,6 @@ export const navGroups: Record<DashboardMode, NavGroup[]> = {
             ]
         },
         {
-            title: 'Campaigns',
             items: [
                 {
                     name: 'Campaigns', href: '/dashboard/ads/campaigns', permission: 'can_manage_ad_campaigns', icon: (
@@ -141,7 +135,6 @@ export const navGroups: Record<DashboardMode, NavGroup[]> = {
             ]
         },
         {
-            title: 'Finance',
             items: [
                 {
                     name: 'Finance', href: '/dashboard/ads/finance', mobileLabel: 'Finance', permission: 'can_view_finance', icon: (
@@ -155,7 +148,6 @@ export const navGroups: Record<DashboardMode, NavGroup[]> = {
             ]
         },
         {
-            title: 'Analytics',
             items: [
                 {
                     name: 'Analytics', href: '/dashboard/ads/analytics', mobileLabel: 'Analytics', permission: 'can_view_analytics', icon: (
@@ -168,7 +160,6 @@ export const navGroups: Record<DashboardMode, NavGroup[]> = {
             ]
         },
         {
-            title: 'Configuration',
             items: [
                 {
                     name: 'Settings', href: '/dashboard/ads/settings', permission: 'can_manage_members', icon: (
@@ -311,7 +302,6 @@ export const navGroups: Record<DashboardMode, NavGroup[]> = {
             ]
         },
         {
-            title: 'Global Registries',
             items: [
                 {
                     name: 'Finance', href: '/dashboard/system/finance', icon: (
@@ -343,7 +333,6 @@ export const navGroups: Record<DashboardMode, NavGroup[]> = {
             ]
         },
         {
-            title: 'Operations & Controls',
             items: [
                 {
                     name: 'Security', href: '/dashboard/system/security', icon: (

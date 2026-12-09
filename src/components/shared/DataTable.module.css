@@ -68,10 +68,14 @@
     background-color: rgba(var(--color-brand-primary-rgb), 0.05) !important;
 }
 
-/* Actions column — right-aligned */
+/* Actions column — right-aligned on desktop; inline footer on mobile */
 .actions {
     display: flex;
     justify-content: flex-end;
+}
+
+.mobileCardActions {
+    display: none;
 }
 
 /* Empty state row */
@@ -82,10 +86,10 @@
 }
 
 
-/* ─── Phones: each row becomes a stacked card ─────────────────────────────────
-   The first column is the title; the rest are label and value pairs using each
-   column's header (data-label). The header row is hidden, so select-all is not
-   offered on phones. */
+/* ─── Phones: native list-item card (Option 3) ─────────────────────────────────
+   Row 1: optional checkbox + Title (data-first) on the left, Status badge on the right.
+   Middle: secondary columns as a compact wrapped metadata strip.
+   Footer: thin divider + thumb-friendly action buttons. */
 @media (max-width: 639.98px) {
     .tableContainer {
         background: transparent;
@@ -102,13 +106,12 @@
         display: none;
     }
 
-    /* A two-column grid: checkbox beside the title on the first row (centred on each other), and every
-       other cell across the full width below. */
     .table tbody tr {
         position: relative;
-        display: grid;
-        grid-template-columns: auto minmax(0, 1fr);
-        gap: var(--spacing-sm) var(--spacing-md);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px 12px;
         margin-bottom: var(--spacing-md);
         padding: var(--spacing-md);
         background-color: var(--color-interface-surface);
@@ -125,66 +128,135 @@
     }
 
     .table td {
-        grid-column: 1 / -1;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: var(--spacing-md);
         padding: 0;
         border: 0;
         border-radius: 0;
-        text-align: right;
         min-width: 0;
     }
 
-    .table td[data-label]::before {
-        content: attr(data-label);
-        flex: none;
-        font-size: 12px;
-        font-weight: 500;
-        opacity: 0.55;
-        text-align: left;
+    /* Row 1: checkbox + title + status badge */
+    .table td.selectCell {
+        order: 1;
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
     }
 
-    /* Title cell: first in the card, no label, left-aligned, leaves room for the corner menu and checkbox. */
     .table td[data-first] {
-        display: block;
-        grid-column: 2;
-        grid-row: 1;
-        align-self: center;
-        padding-right: 52px;
+        order: 2;
+        flex: 1 1 0;
+        min-width: 0;
         font-weight: 600;
         text-align: left;
-    }
-
-    /* Without a checkbox the title takes the whole row. */
-    .table tr:not(:has(td.selectCell)) td[data-first] {
-        grid-column: 1 / -1;
     }
 
     .table td[data-first]::before {
         content: none;
     }
 
-    .table td.selectCell {
-        grid-column: 1;
-        grid-row: 1;
-        align-self: center;
-        display: block;
-        text-align: left;
+    .table td[data-status] {
+        order: 3;
+        flex: 0 0 auto;
+        margin-left: auto;
+        display: flex;
+        align-items: center;
     }
 
+    .table td[data-status]::before {
+        content: none;
+    }
+
+    /* Middle: inline metadata strip */
+    .table td[data-meta] {
+        order: 4;
+        flex: 0 1 auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 8px;
+        border-radius: var(--radius-sm);
+        background: rgba(255, 255, 255, 0.04);
+        font-size: 12px;
+        text-align: left;
+        max-width: 100%;
+    }
+
+    .table td[data-meta][data-label]::before {
+        content: attr(data-label) ':';
+        flex: none;
+        font-size: 11px;
+        font-weight: 500;
+        opacity: 0.55;
+    }
+
+    /* Footer: thumb-friendly action strip */
     .table td.actionsCell {
-        position: absolute;
-        top: var(--spacing-xs);
-        right: var(--spacing-xs);
-        width: auto !important;
-        padding: 0 !important;
+        order: 5;
+        flex: 1 0 100%;
+        width: 100% !important;
+        padding: 10px 0 0 0 !important;
+        margin-top: 2px;
+        border-top: 1px solid rgba(255, 255, 255, 0.06);
+        text-align: right;
+    }
+
+    .actions {
+        display: none;
+    }
+
+    .mobileCardActions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 8px;
+    }
+
+    .mobileActionBtn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        border-radius: var(--radius-md);
+        border: 1px solid var(--color-interface-outline);
+        background: rgba(255, 255, 255, 0.04);
+        color: var(--color-utility-primaryText);
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .mobileActionBtn:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+    }
+
+    .mobileAction_danger {
+        color: #ff6b6b;
+        border-color: rgba(255, 107, 107, 0.3);
+        background: rgba(255, 107, 107, 0.08);
+    }
+
+    .mobileAction_success {
+        color: var(--color-interface-success, #20f928);
+        border-color: rgba(32, 249, 40, 0.3);
+        background: rgba(32, 249, 40, 0.08);
+    }
+
+    .mobileAction_primary {
+        color: var(--color-brand-primary);
+        border-color: rgba(var(--color-brand-primary-rgb), 0.35);
+        background: rgba(var(--color-brand-primary-rgb), 0.08);
+    }
+
+    .mobileActionIcon {
+        display: flex;
+        align-items: center;
     }
 
     /* Loading and empty rows span the full width as a plain message. */
     .table td.emptyState {
         display: block;
+        width: 100%;
         text-align: center;
         padding: var(--spacing-xl);
     }
