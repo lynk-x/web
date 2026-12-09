@@ -80,7 +80,7 @@
     justify-content: flex-end;
 }
 
-.mobileRowBreak {
+.mobileMetaCell {
     display: none;
 }
 
@@ -196,20 +196,32 @@
         margin-left: auto;
     }
 
-    .table td.mobileRowBreak {
-        order: 5;
-        display: block;
-        flex: 0 0 100%;
-        height: 0;
-        padding: 0 !important;
-        margin: 0 !important;
-        border: 0 !important;
+    /* Hide individual desktop meta cells on phones; .mobileMetaCell renders them in one scrollable row. */
+    .table td[data-meta] {
+        display: none;
     }
 
-    /* Middle: inline metadata strip */
-    .table td[data-meta] {
-        order: 6;
-        flex: 0 1 auto;
+    .table td.mobileMetaCell {
+        order: 5;
+        flex: 0 0 100%;
+        width: 100%;
+        max-width: 100%;
+        display: flex;
+        flex-wrap: nowrap;
+        align-items: center;
+        gap: 8px;
+        overflow-x: auto;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+        padding: 2px 0;
+    }
+
+    .table td.mobileMetaCell::-webkit-scrollbar {
+        display: none;
+    }
+
+    .mobileMetaChip {
+        flex: 0 0 auto;
         display: inline-flex;
         align-items: center;
         gap: 6px;
@@ -217,19 +229,19 @@
         border-radius: var(--radius-sm);
         background: rgba(255, 255, 255, 0.04);
         font-size: 12px;
-        text-align: left;
-        max-width: 100%;
-        min-width: 0 !important;
-        width: auto !important;
-        overflow-wrap: anywhere;
+        white-space: nowrap;
     }
 
-    .table td[data-meta][data-label]::before {
-        content: attr(data-label) ':';
-        flex: none;
+    .mobileMetaLabel {
         font-size: 11px;
         font-weight: 500;
         opacity: 0.55;
+    }
+
+    .mobileMetaValue {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
     }
 
     /* Loading and empty rows span the full width as a plain message. */

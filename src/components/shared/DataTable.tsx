@@ -66,6 +66,10 @@ function DataTable<T extends { id: string | number }>({
         ? explicitStatusIndex
         : columns.findIndex((col, idx) => idx !== titleIndex && col.header.trim().toLowerCase() === 'status');
 
+    const metaColumns = columns
+        .map((col, idx) => ({ col, idx }))
+        .filter(({ idx }) => idx !== titleIndex && idx !== statusIndex);
+
     // Total columns = checkbox + user columns + optional actions column
     const totalColumns = columns.length + (onSelect ? 1 : 0) + (getActions ? 1 : 0);
 
@@ -118,7 +122,7 @@ function DataTable<T extends { id: string | number }>({
                             )}
 
                             {/* Data cells */}
-                            {/* data-first, data-status, and data-meta drive the native list-item card layout on phones. */}
+                            {/* data-first and data-status form Row 1 on phones; data-meta renders in .mobileMetaCell below. */}
                             {columns.map((col, idx) => (
                                 <td
                                     key={idx}
@@ -132,8 +136,17 @@ function DataTable<T extends { id: string | number }>({
                                 </td>
                             ))}
 
-                            {/* Forces metadata chips onto a new line below Row 1 on phones even when no Status column exists. */}
-                            <td className={styles.mobileRowBreak} aria-hidden="true" />
+                            {/* Single-row horizontal scroll strip for metadata on phones (< 640px) */}
+                            {metaColumns.length > 0 && (
+                                <td className={styles.mobileMetaCell}>
+                                    {metaColumns.map(({ col, idx }) => (
+                                        <div key={idx} className={styles.mobileMetaChip}>
+                                            <span className={styles.mobileMetaLabel}>{col.header}:</span>
+                                            <span className={styles.mobileMetaValue}>{col.render(item, rowIndex)}</span>
+                                        </div>
+                                    ))}
+                                </td>
+                            )}
 
                             {/* Row actions */}
                             {getActions && (
