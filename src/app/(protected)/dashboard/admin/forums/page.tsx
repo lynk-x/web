@@ -2,7 +2,7 @@
 
 import { getErrorMessage } from '@/utils/error';
 import { useState, useEffect, useMemo, useCallback, Suspense } from 'react';
-import FilterChips from '@/components/shared/FilterChips';
+import MultiSelectDropdown from '@/components/shared/MultiSelectDropdown';
 import { useModerationAction } from '@/hooks/useModerationAction';
 import styles from './page.module.css';
 import adminStyles from '../page.module.css';
@@ -302,18 +302,31 @@ function ForumsContent() {
                     searchPlaceholder="Search forum name or event..."
                     searchValue={searchTerm}
                     onSearchChange={setSearchTerm}
-                >
-                    <DateRangeRow
-                        startDate={startDate}
-                        endDate={endDate}
-                        onStartDateChange={setStartDate}
-                        onEndDateChange={setEndDate}
-                        onClear={() => {
-                            setStartDate('');
-                            setEndDate('');
-                        }}
-                    />
-                </TableToolbar>
+                    activeFilterCount={(statusFilter !== 'all' ? 1 : 0) + (startDate || endDate ? 1 : 0)}
+                    filters={
+                        <>
+                            <MultiSelectDropdown
+                                options={[
+                                    { value: 'open', label: 'Open' },
+                                    { value: 'read_only', label: 'Read Only' },
+                                    { value: 'archived', label: 'Archived' },
+                                ]}
+                                selectedValues={statusFilter === 'all' ? [] : [statusFilter]}
+                                onChange={(vals) => setStatusFilter(vals.length === 1 ? vals[0] : 'all')}
+                            />
+                            <DateRangeRow
+                                startDate={startDate}
+                                endDate={endDate}
+                                onStartDateChange={setStartDate}
+                                onEndDateChange={setEndDate}
+                                onClear={() => {
+                                    setStartDate('');
+                                    setEndDate('');
+                                }}
+                            />
+                        </>
+                    }
+                />
             )}
 
             <Tabs value={activeTab} onValueChange={handleTabChange} className={styles.tabs}>
@@ -322,21 +335,6 @@ function ForumsContent() {
                         <TabsTrigger value="forums">Forums</TabsTrigger>
                         <TabsTrigger value="members">Members</TabsTrigger>
                     </TabsList>
-
-                    {activeTab === 'forums' && (
-                        <div className={adminStyles.chipsWrapper}>
-                            <FilterChips
-                                options={[
-                                    { value: 'all', label: 'All' },
-                                    { value: 'open', label: 'Open' },
-                                    { value: 'read_only', label: 'Read Only' },
-                                    { value: 'archived', label: 'Archived' },
-                                ]}
-                                currentValue={statusFilter}
-                                onChange={setStatusFilter}
-                            />
-                        </div>
-                    )}
 
                     {activeTab === 'members' && (
                         <DateRangeRow

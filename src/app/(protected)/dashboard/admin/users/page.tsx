@@ -20,7 +20,7 @@ import { useConfirmModal } from '@/hooks/useConfirmModal';
 import { useUrlTab } from '@/hooks/useUrlTab';
 import KYCTab from '@/components/admin/users/KYCTab';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/shared/Tabs';
-import FilterChips from '@/components/shared/FilterChips';
+import MultiSelectDropdown from '@/components/shared/MultiSelectDropdown';
 import Select from '@/components/shared/Select';
 import DateRangeRow from '@/components/shared/DateRangeRow';
 import BulkActionsBar from '@/components/shared/BulkActionsBar';
@@ -38,7 +38,7 @@ function AccountsContent() {
     const [isLoading, setIsLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState(searchParams.get('search') || '');
     const [typeFilter, setTypeFilter] = useState(searchParams.get('type') || 'all');
-    const [statusFilter, setStatusFilter] = useState('all');
+    const [statusFilter, setStatusFilter] = useState<string[]>([]);
     const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
     const [activeTab, handleTabChange] = useUrlTab('tab', 'accounts', { validValues: ['accounts', 'kyc'] });
     const [kycStatusFilter, setKycStatusFilter] = useState('pending');
@@ -76,7 +76,7 @@ function AccountsContent() {
             const { data, error } = await supabase.schema('api').rpc('get_admin_accounts', {
                 p_search: debouncedSearch.trim(),
                 p_type: typeFilter,
-                p_status: statusFilter,
+                p_status: statusFilter.length === 1 ? statusFilter[0] : 'all',
                 p_country_code: resolvedCountryFilter,
                 p_offset: (currentPage - 1) * itemsPerPage,
                 p_limit: itemsPerPage
@@ -84,7 +84,8 @@ function AccountsContent() {
 
             if (error) throw error;
 
-            setAccounts(data || []);
+            const rows: AdminAccount[] = data || [];
+            setAccounts(statusFilter.length > 1 ? rows.filter((a) => statusFilter.includes(a.status)) : rows);
             setTotalCount(data?.[0]?.total_count || 0);
         } catch (err: unknown) {
             showToast(getErrorMessage(err) || 'Failed to load accounts database.', 'error');
@@ -176,22 +177,49 @@ function AccountsContent() {
                 searchPlaceholder="Search accounts, names or emails..." 
                 searchValue={searchTerm} 
                 onSearchChange={setSearchTerm}
-                activeFilterCount={(activeTab === 'accounts' && typeFilter !== 'all' ? 1 : 0) + (startDate || endDate ? 1 : 0)}
+                activeFilterCount={
+                    (activeTab === 'accounts'
+                        ? (typeFilter !== 'all' ? 1 : 0) + (statusFilter.length > 0 ? 1 : 0)
+                        : (kycStatusFilter !== 'all' ? 1 : 0)) +
+                    (startDate || endDate ? 1 : 0)
+                }
                 filters={
                     <>
-                        {activeTab === 'accounts' && (
-                            <div style={{ display: 'flex', gap: '8px' }}>
-                                <Select 
-                                    value={typeFilter}
-                                    onChange={(e) => setTypeFilter(e.target.value)}
+                        {activeTab === 'accounts' ? (
+                            <>
+                                <div style={{ display: 'flex', gap: '8px' }}>
+                                    <Select 
+                                        value={typeFilter}
+                                        onChange={(e) => setTypeFilter(e.target.value)}
+                                        options={[
+                                            { value: 'all', label: 'All Types' },
+                                            { value: 'organizer', label: 'Organizers' },
+                                            { value: 'advertiser', label: 'Advertisers' },
+                                            { value: 'attendee', label: 'Attendees' }
+                                        ]}
+                                    />
+                                </div>
+                                <MultiSelectDropdown
                                     options={[
-                                        { value: 'all', label: 'All Types' },
-                                        { value: 'organizer', label: 'Organizers' },
-                                        { value: 'advertiser', label: 'Advertisers' },
-                                        { value: 'attendee', label: 'Attendees' }
+                                        { value: 'active', label: 'Active' },
+                                        { value: 'suspended', label: 'Suspended' },
+                                        { value: 'frozen', label: 'Frozen' },
                                     ]}
+                                    selectedValues={statusFilter}
+                                    onChange={setStatusFilter}
                                 />
-                            </div>
+                            </>
+                        ) : (
+                            <MultiSelectDropdown
+                                options={[
+                                    { value: 'pending', label: 'Pending' },
+                                    { value: 'under_review', label: 'Under Review' },
+                                    { value: 'approved', label: 'Approved' },
+                                    { value: 'rejected', label: 'Rejected' },
+                                ]}
+                                selectedValues={kycStatusFilter === 'all' ? [] : [kycStatusFilter]}
+                                onChange={(vals) => setKycStatusFilter(vals.length === 1 ? vals[0] : 'all')}
+                            />
                         )}
                         <DateRangeRow 
                             startDate={startDate}
@@ -213,32 +241,6 @@ function AccountsContent() {
                         <TabsTrigger value="accounts">Accounts & Users</TabsTrigger>
                         <TabsTrigger value="kyc">KYC Workspace</TabsTrigger>
                     </TabsList>
-
-                    <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-                        {activeTab === 'accounts' ? (
-                            <FilterChips 
-                                options={[
-                                    { value: 'all', label: 'All Statuses' },
-                                    { value: 'active', label: 'Active' },
-                                    { value: 'suspended', label: 'Suspended' },
-                                    { value: 'frozen', label: 'Frozen' },
-                                ]}
-                                currentValue={statusFilter}
-                                onChange={setStatusFilter}
-                            />
-                        ) : (
-                            <FilterChips 
-                                options={[
-                                    { value: 'pending', label: 'Pending' },
-                                    { value: 'under_review', label: 'Under Review' },
-                                    { value: 'approved', label: 'Approved' },
-                                    { value: 'rejected', label: 'Rejected' },
-                                ]}
-                                currentValue={kycStatusFilter}
-                                onChange={setKycStatusFilter}
-                            />
-                        )}
-                    </div>
                 </div>
 
                 <TabsContent value="accounts">

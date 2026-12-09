@@ -13,7 +13,7 @@ import TaxRateTable from '@/components/admin/finance/TaxRateTable';
 import WalletTable, { AdminWallet } from '@/components/admin/finance/WalletTable';
 import SubscriptionTable, { Subscription } from '@/components/admin/finance/SubscriptionTable';
 import TableToolbar from '@/components/shared/TableToolbar';
-import FilterChips from '@/components/shared/FilterChips';
+import MultiSelectDropdown from '@/components/shared/MultiSelectDropdown';
 import DateRangeRow from '@/components/shared/DateRangeRow';
 import AmountRangeRow from '@/components/shared/AmountRangeRow';
 import BulkActionsBar, { BulkAction } from '@/components/shared/BulkActionsBar';
@@ -659,44 +659,77 @@ function FinanceContent() {
                 searchPlaceholder="Search..."
                 searchValue={searchTerm}
                 onSearchChange={setSearchTerm}
-            >
-                {activeTab === 'wallets' && (
-                    <AmountRangeRow 
-                        minAmount={minAmount}
-                        maxAmount={maxAmount}
-                        onMinAmountChange={setMinAmount}
-                        onMaxAmountChange={setMaxAmount}
-                        onClear={() => {
-                            setMinAmount('');
-                            setMaxAmount('');
-                        }}
-                    />
-                )}
-                {activeTab === 'transactions' && (
-                    <DateRangeRow 
-                        startDate={startDate}
-                        endDate={endDate}
-                        onStartDateChange={setStartDate}
-                        onEndDateChange={setEndDate}
-                        onClear={() => {
-                            setStartDate('');
-                            setEndDate('');
-                        }}
-                    />
-                )}
-                {activeTab === 'subscriptions' && (
-                    <DateRangeRow 
-                        startDate={startDate}
-                        endDate={endDate}
-                        onStartDateChange={setStartDate}
-                        onEndDateChange={setEndDate}
-                        onClear={() => {
-                            setStartDate('');
-                            setEndDate('');
-                        }}
-                    />
-                )}
-            </TableToolbar>
+                activeFilterCount={
+                    (categoryFilter !== 'all' ? 1 : 0) +
+                    (activeTab === 'wallets' && (minAmount || maxAmount) ? 1 : 0) +
+                    ((activeTab === 'transactions' || activeTab === 'subscriptions') && (startDate || endDate) ? 1 : 0)
+                }
+                filters={
+                    <>
+                        {activeTab === 'transactions' && (
+                            <MultiSelectDropdown
+                                label="Type"
+                                allLabel="All Transactions"
+                                options={[
+                                    { value: 'incoming', label: 'Revenue (Incoming)' },
+                                    { value: 'outgoing', label: 'Refunds (Outgoing)' },
+                                    { value: 'hold', label: 'Escrow (Hold)' },
+                                    { value: 'internal', label: 'Internal Transfers' },
+                                ]}
+                                selectedValues={categoryFilter === 'all' ? [] : [categoryFilter]}
+                                onChange={(vals) => setCategoryFilter(vals.length === 1 ? vals[0] : 'all')}
+                            />
+                        )}
+                        {activeTab === 'subscriptions' && (
+                            <MultiSelectDropdown
+                                options={[
+                                    { value: 'active', label: 'Active' },
+                                    { value: 'trialing', label: 'Trialing' },
+                                    { value: 'past_due', label: 'Past Due' },
+                                    { value: 'canceled', label: 'Canceled' },
+                                ]}
+                                selectedValues={categoryFilter === 'all' ? [] : [categoryFilter]}
+                                onChange={(vals) => setCategoryFilter(vals.length === 1 ? vals[0] : 'all')}
+                            />
+                        )}
+                        {activeTab === 'wallets' && (
+                            <>
+                                <MultiSelectDropdown
+                                    options={[
+                                        { value: 'active', label: 'Active' },
+                                        { value: 'frozen', label: 'Frozen' },
+                                        { value: 'restricted', label: 'Restricted' },
+                                    ]}
+                                    selectedValues={categoryFilter === 'all' ? [] : [categoryFilter]}
+                                    onChange={(vals) => setCategoryFilter(vals.length === 1 ? vals[0] : 'all')}
+                                />
+                                <AmountRangeRow 
+                                    minAmount={minAmount}
+                                    maxAmount={maxAmount}
+                                    onMinAmountChange={setMinAmount}
+                                    onMaxAmountChange={setMaxAmount}
+                                    onClear={() => {
+                                        setMinAmount('');
+                                        setMaxAmount('');
+                                    }}
+                                />
+                            </>
+                        )}
+                        {(activeTab === 'transactions' || activeTab === 'subscriptions') && (
+                            <DateRangeRow 
+                                startDate={startDate}
+                                endDate={endDate}
+                                onStartDateChange={setStartDate}
+                                onEndDateChange={setEndDate}
+                                onClear={() => {
+                                    setStartDate('');
+                                    setEndDate('');
+                                }}
+                            />
+                        )}
+                    </>
+                }
+            />
 
             <Tabs value={activeTab} onValueChange={handleTabChange} className={styles.tabsReset}>
                 <div className={adminStyles.tabsHeaderRow}>
@@ -706,48 +739,6 @@ function FinanceContent() {
                         <TabsTrigger value="transactions">Transactions</TabsTrigger>
                         <TabsTrigger value="tax-rates">Tax Rates</TabsTrigger>
                     </TabsList>
-
-                    <div className={adminStyles.chipsWrapper}>
-                        {activeTab === 'transactions' && (
-                            <FilterChips
-                                options={[
-                                    { value: 'all', label: 'All Transactions' },
-                                    { value: 'incoming', label: 'Revenue (Incoming)' },
-                                    { value: 'outgoing', label: 'Refunds (Outgoing)' },
-                                    { value: 'hold', label: 'Escrow (Hold)' },
-                                    { value: 'internal', label: 'Internal Transfers' },
-                                ]}
-                                currentValue={categoryFilter}
-                                onChange={setCategoryFilter}
-                            />
-                        )}
-
-                        {activeTab === 'subscriptions' && (
-                            <FilterChips
-                                options={[
-                                    { value: 'all', label: 'All Statuses' },
-                                    { value: 'active', label: 'Active' },
-                                    { value: 'trialing', label: 'Trialing' },
-                                    { value: 'past_due', label: 'Past Due' },
-                                    { value: 'canceled', label: 'Canceled' },
-                                ]}
-                                currentValue={categoryFilter}
-                                onChange={setCategoryFilter}
-                            />
-                        )}
-                        {activeTab === 'wallets' && (
-                            <FilterChips
-                                options={[
-                                    { value: 'all', label: 'All Statuses' },
-                                    { value: 'active', label: 'Active' },
-                                    { value: 'frozen', label: 'Frozen' },
-                                    { value: 'restricted', label: 'Restricted' },
-                                ]}
-                                currentValue={categoryFilter}
-                                onChange={setCategoryFilter}
-                            />
-                        )}
-                    </div>
                 </div>
 
                 <TabsContent value="wallets">

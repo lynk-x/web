@@ -13,7 +13,7 @@ import { useToast } from '@/components/ui/Toast';
 import { useOrganization } from '@/context/OrganizationContext';
 import sharedStyles from '@/components/dashboard/DashboardShared.module.css';
 import PageHeader from '@/components/dashboard/PageHeader';
-import FilterChips from '@/components/shared/FilterChips';
+import MultiSelectDropdown from '@/components/shared/MultiSelectDropdown';
 import { createClient } from '@/utils/supabase/client';
 import type { OrganizerEvent } from '@/types/organize';
 import { exportToCSV } from '@/utils/export';
@@ -53,7 +53,7 @@ export default function OrganizerEventsPage() {
     const [forumEndTime, setForumEndTime] = useState('');
 
     // Filter States
-    const [statusFilter, setStatusFilter] = useState<'all' | OrganizerEvent['status']>('all');
+    const [statusFilter, setStatusFilter] = useState<string[]>([]);
     const [categoryFilter] = useState('all');
     const [searchTerm, setSearchTerm] = useState('');
     const itemsPerPage = useResponsivePageSize();
@@ -70,7 +70,7 @@ export default function OrganizerEventsPage() {
                 p_account_id: activeAccount.id,
                 p_params: {
                     search: searchTerm,
-                    status: statusFilter,
+                    status: statusFilter.length === 1 ? statusFilter[0] : 'all',
                     limit: itemsPerPage,
                     offset: (currentPage - 1) * itemsPerPage
                 }
@@ -146,7 +146,10 @@ export default function OrganizerEventsPage() {
         }
     }, [isOrgLoading, activeAccount, fetchEvents]);
 
-    const paginatedEvents = events;
+    const paginatedEvents = useMemo(() => {
+        if (statusFilter.length <= 1) return events;
+        return events.filter((e) => statusFilter.includes(e.status));
+    }, [events, statusFilter]);
 
     // Reset to page 1 when filters change
     useEffect(() => {
@@ -528,11 +531,10 @@ export default function OrganizerEventsPage() {
                     searchValue={searchTerm}
                     onSearchChange={setSearchTerm}
                     searchPlaceholder="Search events..."
-                    activeFilterCount={statusFilter !== 'all' ? 1 : 0}
+                    activeFilterCount={statusFilter.length > 0 ? 1 : 0}
                     filters={
-                        <FilterChips
+                        <MultiSelectDropdown
                             options={[
-                                { value: 'all', label: 'All' },
                                 { value: 'draft', label: 'Draft' },
                                 { value: 'published', label: 'Published' },
                                 { value: 'active', label: 'Active' },
@@ -540,8 +542,8 @@ export default function OrganizerEventsPage() {
                                 { value: 'cancelled', label: 'Cancelled' },
                                 { value: 'suspended', label: 'Suspended' }
                             ]}
-                            currentValue={statusFilter}
-                            onChange={(val) => setStatusFilter(val as OrganizerEvent['status'] | 'all')}
+                            selectedValues={statusFilter}
+                            onChange={setStatusFilter}
                         />
                     }
                 />

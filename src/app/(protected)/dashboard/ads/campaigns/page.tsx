@@ -4,7 +4,7 @@ import { getErrorMessage } from '@/utils/error';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import sharedStyles from '@/components/dashboard/DashboardShared.module.css';
 import PageHeader from '@/components/dashboard/PageHeader';
-import FilterChips from '@/components/shared/FilterChips';
+import MultiSelectDropdown from '@/components/shared/MultiSelectDropdown';
 import CampaignTable, { Campaign } from '@/components/ads/campaigns/CampaignTable';
 import TableToolbar from '@/components/shared/TableToolbar';
 import BulkActionsBar from '@/components/shared/BulkActionsBar';
@@ -30,7 +30,7 @@ export default function CampaignsPage() {
     const [campaigns, setCampaigns] = useState<Campaign[]>([]);
     const [, setIsLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
-    const [statusFilter, setStatusFilter] = useState('all');
+    const [statusFilter, setStatusFilter] = useState<string[]>([]);
     const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
     const itemsPerPage = useResponsivePageSize();
 
@@ -44,7 +44,7 @@ export default function CampaignsPage() {
                 p_account_id: activeAccount.id,
                 p_params: {
                     search: searchTerm || null,
-                    status: statusFilter === 'all' ? null : statusFilter,
+                    status: statusFilter.length === 1 ? statusFilter[0] : null,
                     limit: itemsPerPage,
                     offset: (currentPage - 1) * itemsPerPage
                 }
@@ -83,7 +83,10 @@ export default function CampaignsPage() {
                 target_tags: c.target_tags,
                 target_regions: c.target_regions
             }));
-            setCampaigns(formatted);
+            const filtered = statusFilter.length > 1
+                ? formatted.filter((c) => statusFilter.includes(c.status))
+                : formatted;
+            setCampaigns(filtered);
             setTotalCount(data.total || 0);
         } catch (error: unknown) {
             showToast(getErrorMessage(error) || 'Failed to sync your campaigns.', 'error');
@@ -276,11 +279,10 @@ export default function CampaignsPage() {
                     searchPlaceholder="Search campaigns..."
                     searchValue={searchTerm}
                     onSearchChange={setSearchTerm}
-                    activeFilterCount={statusFilter !== 'all' ? 1 : 0}
+                    activeFilterCount={statusFilter.length > 0 ? 1 : 0}
                     filters={
-                        <FilterChips
+                        <MultiSelectDropdown
                             options={[
-                                { value: 'all', label: 'All' },
                                 { value: 'active', label: 'Active' },
                                 { value: 'pending_approval', label: 'Pending' },
                                 { value: 'revision_requested', label: 'Needs Revision' },
@@ -289,7 +291,7 @@ export default function CampaignsPage() {
                                 { value: 'completed', label: 'Completed' },
                                 { value: 'rejected', label: 'Rejected' },
                             ]}
-                            currentValue={statusFilter}
+                            selectedValues={statusFilter}
                             onChange={setStatusFilter}
                         />
                     }

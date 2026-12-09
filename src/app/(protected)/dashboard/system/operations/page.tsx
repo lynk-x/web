@@ -13,7 +13,7 @@ import TableToolbar from '@/components/shared/TableToolbar';
 import { useToast } from '@/components/ui/Toast';
 import { createClient } from '@/utils/supabase/client';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/shared/Tabs';
-import FilterChips from '@/components/shared/FilterChips';
+import MultiSelectDropdown from '@/components/shared/MultiSelectDropdown';
 import SystemJobsTab from '@/components/system/audit/SystemJobsTab';
 import PageHeader from '@/components/dashboard/PageHeader';
 import StatCard from '@/components/dashboard/StatCard';
@@ -31,8 +31,8 @@ function JobsOperationsContent() {
     const [, setIsLoading] = useState(true);
     const [isStatsLoading, setIsStatsLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
-    const [actionFilter, setActionFilter] = useState('all');
-    const [jobStatusFilter, setJobStatusFilter] = useState('all');
+    const [actionFilter, setActionFilter] = useState<string[]>([]);
+    const [jobStatusFilter, setJobStatusFilter] = useState<string[]>([]);
     const [activeTab, handleTabChange] = useUrlTab('tab', 'audit', { mode: 'push' });
     const [startDate, setStartDate] = useState('');
     const [endDate, setEndDate] = useState('');
@@ -57,7 +57,7 @@ function JobsOperationsContent() {
         try {
             const { data, error } = await supabase.schema('api').rpc('get_admin_audit_logs', {
                 p_params: {
-                    action: actionFilter,
+                    action: actionFilter.length === 1 ? actionFilter[0] : 'all',
                     limit: itemsPerPage,
                     offset: (currentPage - 1) * itemsPerPage,
                     from: startDate ? new Date(startDate).toISOString() : new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(),
@@ -76,7 +76,7 @@ function JobsOperationsContent() {
                 created_at: string;
                 details?: { old_value?: unknown; new_value?: unknown } | null;
             }>;
-            setLogs(logsData.map((l) => ({
+            const mappedLogs = logsData.map((l) => ({
                 id: l.id,
                 action: l.action,
                 actor: {
@@ -93,7 +93,8 @@ function JobsOperationsContent() {
                     }
                 } : undefined,
                 details: l.details ? JSON.stringify(l.details, null, 2) : undefined
-            })));
+            }));
+            setLogs(actionFilter.length > 1 ? mappedLogs.filter((l) => actionFilter.includes(l.action)) : mappedLogs);
 
             setTotalCount(data.total_count || 0);
 
@@ -181,15 +182,44 @@ function JobsOperationsContent() {
                 searchPlaceholder="Search action, actor or target..."
                 searchValue={searchTerm}
                 onSearchChange={setSearchTerm}
-            >
-                <DateRangeRow 
-                    startDate={startDate}
-                    endDate={endDate}
-                    onStartDateChange={setStartDate}
-                    onEndDateChange={setEndDate}
-                    onClear={() => { setStartDate(''); setEndDate(''); }}
-                />
-            </TableToolbar>
+                activeFilterCount={(activeTab === 'audit' ? (actionFilter.length > 0 ? 1 : 0) : (jobStatusFilter.length > 0 ? 1 : 0)) + (startDate || endDate ? 1 : 0)}
+                filters={
+                    <>
+                        {activeTab === 'audit' ? (
+                            <MultiSelectDropdown
+                                label="Action"
+                                allLabel="All Actions"
+                                options={actionTypes.slice(0, 6).map(type => ({
+                                    value: type,
+                                    label: type.replace(/_/g, ' ')
+                                }))}
+                                selectedValues={actionFilter}
+                                onChange={setActionFilter}
+                            />
+                        ) : (
+                            <MultiSelectDropdown
+                                label="Job Status"
+                                allLabel="All Jobs"
+                                options={[
+                                    { value: 'queued', label: 'Queued' },
+                                    { value: 'running', label: 'Running' },
+                                    { value: 'completed', label: 'Completed' },
+                                    { value: 'failed', label: 'Failed' },
+                                ]}
+                                selectedValues={jobStatusFilter}
+                                onChange={setJobStatusFilter}
+                            />
+                        )}
+                        <DateRangeRow 
+                            startDate={startDate}
+                            endDate={endDate}
+                            onStartDateChange={setStartDate}
+                            onEndDateChange={setEndDate}
+                            onClear={() => { setStartDate(''); setEndDate(''); }}
+                        />
+                    </>
+                }
+            />
 
             <Tabs value={activeTab} onValueChange={handleTabChange}>
                 <div className={adminStyles.tabsHeaderRow} style={{ borderBottom: 'none', marginTop: '16px' }}>
@@ -197,34 +227,6 @@ function JobsOperationsContent() {
                         <TabsTrigger value="audit">System Audit Logs</TabsTrigger>
                         <TabsTrigger value="jobs">Queue Monitoring</TabsTrigger>
                     </TabsList>
-
-                    <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-                        {activeTab === 'audit' ? (
-                            <FilterChips 
-                                options={[
-                                    { value: 'all', label: 'All Actions' },
-                                    ...actionTypes.slice(0, 6).map(type => ({
-                                        value: type,
-                                        label: type.replace(/_/g, ' ')
-                                    }))
-                                ]}
-                                currentValue={actionFilter}
-                                onChange={setActionFilter}
-                            />
-                        ) : (
-                            <FilterChips 
-                                options={[
-                                    { value: 'all', label: 'All Jobs' },
-                                    { value: 'queued', label: 'Queued' },
-                                    { value: 'running', label: 'Running' },
-                                    { value: 'completed', label: 'Completed' },
-                                    { value: 'failed', label: 'Failed' },
-                                ]}
-                                currentValue={jobStatusFilter}
-                                onChange={setJobStatusFilter}
-                            />
-                        )}
-                    </div>
                 </div>
 
                 <div style={{ marginTop: '24px' }}>
@@ -238,7 +240,7 @@ function JobsOperationsContent() {
                     </TabsContent>
 
                     <TabsContent value="jobs">
-                        <SystemJobsTab statusFilter={jobStatusFilter} />
+                        <SystemJobsTab statusFilter={jobStatusFilter.length === 1 ? jobStatusFilter[0] : 'all'} />
                     </TabsContent>
                 </div>
             </Tabs>

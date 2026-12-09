@@ -241,15 +241,17 @@ function AnalyticsContent() {
                     searchPlaceholder="Search campaigns..." 
                     searchValue={searchQuery} 
                     onSearchChange={setSearchQuery}
-                >
-                    <DateRangeRow
-                        startDate={startDate}
-                        endDate={endDate}
-                        onStartDateChange={handleStartDateChange}
-                        onEndDateChange={handleEndDateChange}
-                        onClear={handleClearDates}
-                    />
-                </TableToolbar>
+                    activeFilterCount={startDate || endDate ? 1 : 0}
+                    filters={
+                        <DateRangeRow
+                            startDate={startDate}
+                            endDate={endDate}
+                            onStartDateChange={handleStartDateChange}
+                            onEndDateChange={handleEndDateChange}
+                            onClear={handleClearDates}
+                        />
+                    }
+                />
             </div>
 
             <div style={{ marginTop: 'var(--spacing-md)' }}>

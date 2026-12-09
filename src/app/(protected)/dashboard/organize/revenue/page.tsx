@@ -14,7 +14,7 @@ import { createClient } from '@/utils/supabase/client';
 import { Tabs, TabsList, TabsTrigger } from '@/components/shared/Tabs';
 import { formatDate } from '@/utils/format';
 import { exportToCSV } from '@/utils/export';
-import FilterChips from '@/components/shared/FilterChips';
+import MultiSelectDropdown from '@/components/shared/MultiSelectDropdown';
 import PageHeader from '@/components/dashboard/PageHeader';
 import StatCard from '@/components/dashboard/StatCard';
 import ProductTour from '@/components/dashboard/ProductTour';
@@ -55,11 +55,11 @@ function RevenueContent() {
     const [payoutIds, setPayoutIds] = useState<Set<string>>(new Set());
     const [payouts, setPayouts] = useState<Payout[]>([]);
     const [totalPayouts, setTotalPayouts] = useState(0);
-    const [payoutStatusFilter, setPayoutStatusFilter] = useState<string>('all');
+    const [payoutStatusFilter, setPayoutStatusFilter] = useState<string[]>([]);
     const [refundIds, setRefundIds] = useState<Set<string>>(new Set());
     const [refunds, setRefunds] = useState<Refund[]>([]);
     const [totalRefunds, setTotalRefunds] = useState(0);
-    const [refundStatusFilter, setRefundStatusFilter] = useState<string>('all');
+    const [refundStatusFilter, setRefundStatusFilter] = useState<string[]>([]);
     const [isRefundsLoading, setIsRefundsLoading] = useState(true);
     const [refundToApprove, setRefundToApprove] = useState<Refund | null>(null);
     const itemsPerPage = useResponsivePageSize({ chromeHeight: 560 });
@@ -133,7 +133,7 @@ function RevenueContent() {
         try {
             const { data, error } = await supabase.schema('api').rpc('get_organizer_payouts', {
                 p_account_id: activeAccount.id,
-                p_status:     payoutStatusFilter === 'all' ? undefined : payoutStatusFilter,
+                p_status:     payoutStatusFilter.length === 1 ? payoutStatusFilter[0] : undefined,
                 p_start_date: startDate ? new Date(startDate).toISOString() : undefined,
                 p_end_date:   endDate ? new Date(endDate).toISOString() : undefined,
                 p_limit:      itemsPerPage,
@@ -141,7 +141,8 @@ function RevenueContent() {
             });
             if (error) throw error;
             const raw = (data as { items?: Record<string, unknown>[]; total?: number } | null);
-            const rows = (raw?.items ?? []).filter((row) => String(row.payout_id ?? row.id ?? '')).map(buildPayoutRow);
+            const mapped = (raw?.items ?? []).filter((row) => String(row.payout_id ?? row.id ?? '')).map(buildPayoutRow);
+            const rows = payoutStatusFilter.length > 1 ? mapped.filter((r) => payoutStatusFilter.includes(r.status)) : mapped;
             setPayouts(rows);
             setTotalPayouts(raw?.total ?? rows.length);
         } catch (err) {
@@ -158,7 +159,7 @@ function RevenueContent() {
         try {
             const { data, error } = await supabase.schema('api').rpc('get_organizer_refund_requests', {
                 p_account_id: activeAccount.id,
-                p_status:     refundStatusFilter === 'all' ? undefined : refundStatusFilter,
+                p_status:     refundStatusFilter.length === 1 ? refundStatusFilter[0] : undefined,
                 p_start_date: startDate ? new Date(startDate).toISOString() : undefined,
                 p_end_date:   endDate ? new Date(endDate).toISOString() : undefined,
                 p_limit:      itemsPerPage,
@@ -166,7 +167,8 @@ function RevenueContent() {
             });
             if (error) throw error;
             const raw = (data as { items?: Record<string, unknown>[]; total?: number } | null);
-            const rows = (raw?.items ?? []).filter((row) => String(row.refund_id ?? row.id ?? '')).map(buildRefundRow);
+            const mapped = (raw?.items ?? []).filter((row) => String(row.refund_id ?? row.id ?? '')).map(buildRefundRow);
+            const rows = refundStatusFilter.length > 1 ? mapped.filter((r) => refundStatusFilter.includes(r.status)) : mapped;
             setRefunds(rows);
             setTotalRefunds(raw?.total ?? rows.length);
         } catch (err) {
@@ -232,8 +234,8 @@ function RevenueContent() {
         setRefundsPage(1);
         setPayoutIds(new Set());
         setRefundIds(new Set());
-        setPayoutStatusFilter('all');
-        setRefundStatusFilter('all');
+        setPayoutStatusFilter([]);
+        setRefundStatusFilter([]);
         const params = new URLSearchParams(searchParams.toString());
         params.set('tab', newTab);
         router.replace(`${pathname}?${params.toString()}`);
@@ -324,18 +326,46 @@ function RevenueContent() {
                 searchValue=""
                 onSearchChange={() => {}}
                 searchPlaceholder={`Search ${activeTab}...`}
-            >
-                <DateRangeRow
-                    startDate={startDate}
-                    endDate={endDate}
-                    onStartDateChange={setStartDate}
-                    onEndDateChange={setEndDate}
-                    onClear={() => {
-                        setStartDate('');
-                        setEndDate('');
-                    }}
-                />
-            </TableToolbar>
+                activeFilterCount={(activeTab === 'payouts' ? (payoutStatusFilter.length > 0 ? 1 : 0) : (refundStatusFilter.length > 0 ? 1 : 0)) + (startDate || endDate ? 1 : 0)}
+                filters={
+                    <>
+                        {activeTab === 'payouts' ? (
+                            <MultiSelectDropdown
+                                options={[
+                                    { value: 'requested', label: 'Requested' },
+                                    { value: 'processing', label: 'Processing' },
+                                    { value: 'completed', label: 'Completed' },
+                                    { value: 'failed', label: 'Failed' },
+                                    { value: 'rejected', label: 'Rejected' },
+                                ]}
+                                selectedValues={payoutStatusFilter}
+                                onChange={(vals) => { setPayoutStatusFilter(vals); setPayoutsPage(1); }}
+                            />
+                        ) : (
+                            <MultiSelectDropdown
+                                options={[
+                                    { value: 'pending', label: 'Pending' },
+                                    { value: 'approved', label: 'Approved' },
+                                    { value: 'rejected', label: 'Rejected' },
+                                    { value: 'processed', label: 'Processed' },
+                                ]}
+                                selectedValues={refundStatusFilter}
+                                onChange={(vals) => { setRefundStatusFilter(vals); setRefundsPage(1); }}
+                            />
+                        )}
+                        <DateRangeRow
+                            startDate={startDate}
+                            endDate={endDate}
+                            onStartDateChange={setStartDate}
+                            onEndDateChange={setEndDate}
+                            onClear={() => {
+                                setStartDate('');
+                                setEndDate('');
+                            }}
+                        />
+                    </>
+                }
+            />
 
             <Tabs value={activeTab} onValueChange={handleTabChange}>
                 <div className="tour-revenue-tabs" style={{ marginTop: 'var(--spacing-md)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--spacing-sm)' }}>
@@ -343,32 +373,6 @@ function RevenueContent() {
                         <TabsTrigger value="payouts">Payouts</TabsTrigger>
                         <TabsTrigger value="refunds">Refunds</TabsTrigger>
                     </TabsList>
-                    {activeTab === 'payouts' ? (
-                        <FilterChips
-                            options={[
-                                { value: 'all', label: 'All' },
-                                { value: 'requested', label: 'Requested' },
-                                { value: 'processing', label: 'Processing' },
-                                { value: 'completed', label: 'Completed' },
-                                { value: 'failed', label: 'Failed' },
-                                { value: 'rejected', label: 'Rejected' },
-                            ]}
-                            currentValue={payoutStatusFilter}
-                            onChange={setPayoutStatusFilter}
-                        />
-                    ) : (
-                        <FilterChips
-                            options={[
-                                { value: 'all', label: 'All' },
-                                { value: 'pending', label: 'Pending' },
-                                { value: 'approved', label: 'Approved' },
-                                { value: 'rejected', label: 'Rejected' },
-                                { value: 'processed', label: 'Processed' },
-                            ]}
-                            currentValue={refundStatusFilter}
-                            onChange={setRefundStatusFilter}
-                        />
-                    )}
                 </div>
             </Tabs>
 

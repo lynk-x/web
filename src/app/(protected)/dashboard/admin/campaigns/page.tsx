@@ -2,7 +2,7 @@
 import { getErrorMessage } from '@/utils/error';
 
 import { useState, useEffect, useMemo, useCallback, Suspense } from 'react';
-import FilterChips from '@/components/shared/FilterChips';
+import MultiSelectDropdown from '@/components/shared/MultiSelectDropdown';
 import { useModerationAction } from '@/hooks/useModerationAction';
 import styles from './page.module.css';
 import adminStyles from '../page.module.css';
@@ -275,29 +275,50 @@ function CampaignsContent() {
                 }
                 searchValue={searchTerm}
                 onSearchChange={setSearchTerm}
-            >
-                {activeTab === 'campaigns' && (
-                    <select
-                        className={adminStyles.filterSelect}
-                        value={adTypeFilter}
-                        onChange={(e) => setAdTypeFilter(e.target.value)}
-                    >
-                        <option value="all">All Types</option>
-                        <option value="banner">Banner</option>
-                        <option value="interstitial">Interstitial</option>
-                    </select>
-                )}
-                <DateRangeRow
-                    startDate={startDate}
-                    endDate={endDate}
-                    onStartDateChange={setStartDate}
-                    onEndDateChange={setEndDate}
-                    onClear={() => {
-                        setStartDate('');
-                        setEndDate('');
-                    }}
-                />
-            </TableToolbar>
+                activeFilterCount={
+                    (activeTab === 'campaigns' ? (statusFilter !== 'all' ? 1 : 0) + (adTypeFilter !== 'all' ? 1 : 0) : 0) +
+                    (startDate || endDate ? 1 : 0)
+                }
+                filters={
+                    <>
+                        {activeTab === 'campaigns' && (
+                            <>
+                                <MultiSelectDropdown
+                                    options={[
+                                        { value: 'active', label: 'Active' },
+                                        { value: 'pending_approval', label: 'Pending' },
+                                        { value: 'paused', label: 'Paused' },
+                                        { value: 'rejected', label: 'Rejected' },
+                                        { value: 'completed', label: 'Completed' },
+                                        { value: 'scheduled', label: 'Scheduled' },
+                                    ]}
+                                    selectedValues={statusFilter === 'all' ? [] : [statusFilter]}
+                                    onChange={(vals) => setStatusFilter(vals.length === 1 ? vals[0] : 'all')}
+                                />
+                                <select
+                                    className={adminStyles.filterSelect}
+                                    value={adTypeFilter}
+                                    onChange={(e) => setAdTypeFilter(e.target.value)}
+                                >
+                                    <option value="all">All Types</option>
+                                    <option value="banner">Banner</option>
+                                    <option value="interstitial">Interstitial</option>
+                                </select>
+                            </>
+                        )}
+                        <DateRangeRow
+                            startDate={startDate}
+                            endDate={endDate}
+                            onStartDateChange={setStartDate}
+                            onEndDateChange={setEndDate}
+                            onClear={() => {
+                                setStartDate('');
+                                setEndDate('');
+                            }}
+                        />
+                    </>
+                }
+            />
 
             <Tabs value={activeTab} onValueChange={(id) => handleTabChange(id as 'campaigns' | 'analytics')} className={styles.tabsReset}>
                 <div className={adminStyles.tabsHeaderRow}>
@@ -305,24 +326,6 @@ function CampaignsContent() {
                         <TabsTrigger value="campaigns">Campaigns</TabsTrigger>
                         <TabsTrigger value="analytics">Impressions</TabsTrigger>
                     </TabsList>
-
-                    <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-                        {activeTab === 'campaigns' && (
-                            <FilterChips
-                                options={[
-                                    { value: 'all', label: 'All Status' },
-                                    { value: 'active', label: 'Active' },
-                                    { value: 'pending_approval', label: 'Pending' },
-                                    { value: 'paused', label: 'Paused' },
-                                    { value: 'rejected', label: 'Rejected' },
-                                    { value: 'completed', label: 'Completed' },
-                                    { value: 'scheduled', label: 'Scheduled' },
-                                ]}
-                                currentValue={statusFilter}
-                                onChange={setStatusFilter}
-                            />
-                        )}
-                    </div>
                 </div>
 
                 <TabsContent value="campaigns">

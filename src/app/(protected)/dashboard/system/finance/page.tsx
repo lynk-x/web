@@ -20,7 +20,7 @@ import sharedStyles from '@/components/dashboard/DashboardShared.module.css';
 import PageHeader from '@/components/dashboard/PageHeader';
 import DataTable from '@/components/shared/DataTable';
 import Badge from '@/components/shared/Badge';
-import FilterChips from '@/components/shared/FilterChips';
+import MultiSelectDropdown from '@/components/shared/MultiSelectDropdown';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/shared/Tabs';
 import { useConfirmModal } from '@/hooks/useConfirmModal';
 import { useToast } from '@/components/ui/Toast';
@@ -50,7 +50,7 @@ function GlobalFinanceContent() {
     const [isLoading, setIsLoading] = useState(true);
 
     const [wallets, setWallets] = useState<AdminWallet[]>([]);
-    const [walletStatusFilter, setWalletStatusFilter] = useState('all');
+    const [walletStatusFilter, setWalletStatusFilter] = useState<string[]>([]);
     const [selectedWalletIds, setSelectedWalletIds] = useState<Set<string>>(new Set());
     const [taxRates, setTaxRates] = useState<TaxRate[]>([]);
     const [countries, setCountries] = useState<{ code: string, name: string }[]>([]);
@@ -96,7 +96,7 @@ function GlobalFinanceContent() {
                 // distinct from /admin/finance's tenant-only wallets tab.
                 const { data, error } = await supabase.schema('api').rpc('get_admin_wallets', {
                     p_search: debouncedSearch,
-                    p_status: walletStatusFilter,
+                    p_status: walletStatusFilter.length === 1 ? walletStatusFilter[0] : 'all',
                     p_country_code: 'all',
                     p_offset: (walletsCurrentPage - 1) * itemsPerPage,
                     p_limit: itemsPerPage,
@@ -316,17 +316,16 @@ function GlobalFinanceContent() {
                 searchPlaceholder="Search wallets, tax rates, currency, providers, or plans..."
                 searchValue={searchTerm}
                 onSearchChange={setSearchTerm}
-                activeFilterCount={activeTab === 'wallets' && walletStatusFilter !== 'all' ? 1 : 0}
+                activeFilterCount={activeTab === 'wallets' && walletStatusFilter.length > 0 ? 1 : 0}
                 filters={
                     activeTab === 'wallets' ? (
-                        <FilterChips
+                        <MultiSelectDropdown
                             options={[
-                                { value: 'all', label: 'All' },
                                 { value: 'active', label: 'Active' },
                                 { value: 'frozen', label: 'Frozen' },
                                 { value: 'restricted', label: 'Restricted' },
                             ]}
-                            currentValue={walletStatusFilter}
+                            selectedValues={walletStatusFilter}
                             onChange={setWalletStatusFilter}
                         />
                     ) : undefined

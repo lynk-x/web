@@ -11,7 +11,7 @@ import PageHeader from '@/components/dashboard/PageHeader';
 import StatCard from '@/components/dashboard/StatCard';
 
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/shared/Tabs';
-import FilterChips from '@/components/shared/FilterChips';
+import MultiSelectDropdown from '@/components/shared/MultiSelectDropdown';
 import DateRangeRow from '@/components/shared/DateRangeRow';
 import { useToast } from '@/components/ui/Toast';
 import Modal from '@/components/shared/Modal';
@@ -130,19 +130,46 @@ function SupportContent() {
             <TableToolbar 
                 searchPlaceholder="Search reports, feedback, or blocks..." 
                 searchValue={searchTerm} 
-                onSearchChange={setSearchTerm} 
-            >
-                <DateRangeRow 
-                    startDate={startDate}
-                    endDate={endDate}
-                    onStartDateChange={setStartDate}
-                    onEndDateChange={setEndDate}
-                    onClear={() => {
-                        setStartDate('');
-                        setEndDate('');
-                    }}
-                />
-            </TableToolbar>
+                onSearchChange={setSearchTerm}
+                activeFilterCount={
+                    (activeTab === 'tickets' ? (feedbackStatusFilter !== 'all' ? 1 : 0) : (queueStatusFilter !== 'all' ? 1 : 0)) +
+                    (startDate || endDate ? 1 : 0)
+                }
+                filters={
+                    <>
+                        {activeTab === 'tickets' && (
+                            <MultiSelectDropdown
+                                options={['new', 'open', 'waiting_on_user', 'resolved', 'closed'].map(s => ({
+                                    value: s,
+                                    label: s.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
+                                }))}
+                                selectedValues={feedbackStatusFilter === 'all' ? [] : [feedbackStatusFilter]}
+                                onChange={(vals) => setFeedbackStatusFilter(vals.length === 1 ? vals[0] : 'all')}
+                            />
+                        )}
+                        {activeTab === 'queue' && (
+                            <MultiSelectDropdown
+                                options={['pending_review', 'approved', 'rejected', 'flagged', 'appealed', 'resolved'].map(s => ({
+                                    value: s,
+                                    label: s.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
+                                }))}
+                                selectedValues={queueStatusFilter === 'all' ? [] : [queueStatusFilter]}
+                                onChange={(vals) => setQueueStatusFilter(vals.length === 1 ? vals[0] : 'all')}
+                            />
+                        )}
+                        <DateRangeRow 
+                            startDate={startDate}
+                            endDate={endDate}
+                            onStartDateChange={setStartDate}
+                            onEndDateChange={setEndDate}
+                            onClear={() => {
+                                setStartDate('');
+                                setEndDate('');
+                            }}
+                        />
+                    </>
+                }
+            />
 
             <Tabs value={activeTab} onValueChange={(id) => handleTabChange(id as SupportTab)} className={styles.tabsReset}>
                 <div className={adminStyles.tabsHeaderRow}>
@@ -150,29 +177,6 @@ function SupportContent() {
                         <TabsTrigger value="tickets">Support Tickets</TabsTrigger>
                         <TabsTrigger value="queue">Review Queue</TabsTrigger>
                     </TabsList>
-
-                    <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-                        {activeTab === 'tickets' && (
-                            <FilterChips
-                                options={['all', 'new', 'open', 'waiting_on_user', 'resolved', 'closed'].map(s => ({
-                                    value: s,
-                                    label: s === 'all' ? 'All' : s.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
-                                }))}
-                                currentValue={feedbackStatusFilter}
-                                onChange={setFeedbackStatusFilter}
-                            />
-                        )}
-                        {activeTab === 'queue' && (
-                            <FilterChips
-                                options={['all', 'pending_review', 'approved', 'rejected', 'flagged', 'appealed', 'resolved'].map(s => ({ 
-                                    value: s, 
-                                    label: s === 'all' ? 'All' : s.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ') 
-                                }))}
-                                currentValue={queueStatusFilter}
-                                onChange={setQueueStatusFilter}
-                            />
-                        )}
-                    </div>
                 </div>
 
                 <TabsContent value="tickets">

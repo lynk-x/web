@@ -5,7 +5,7 @@ import { useState, useEffect, useMemo, useCallback, Suspense } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUrlTab } from '@/hooks/useUrlTab';
 import { useOrganization } from '@/context/OrganizationContext';
-import FilterChips from '@/components/shared/FilterChips';
+import MultiSelectDropdown from '@/components/shared/MultiSelectDropdown';
 import { useModerationAction } from '@/hooks/useModerationAction';
 import styles from './page.module.css';
 import adminStyles from '../page.module.css';
@@ -626,35 +626,59 @@ function EventsContent() {
                 }
                 searchValue={searchTerm}
                 onSearchChange={setSearchTerm}
-                activeFilterCount={(activeTab === 'payouts' && !activeAccount?.country_code && payoutCountryFilter !== 'all' ? 1 : 0) + (startDate || endDate ? 1 : 0)}
+                activeFilterCount={
+                    (activeTab === 'events' && statusFilter !== 'all' ? 1 : 0) +
+                    (activeTab === 'payouts' && payoutStatusFilter !== 'all' ? 1 : 0) +
+                    (activeTab === 'payouts' && !activeAccount?.country_code && payoutCountryFilter !== 'all' ? 1 : 0) +
+                    (startDate || endDate ? 1 : 0)
+                }
                 filters={
-                    activeTab === 'payouts' ? (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
-                            {!activeAccount?.country_code && (
-                                <select 
-                                    className={adminStyles.select}
-                                    style={{ height: '40px', width: 'fit-content', minWidth: '130px' }}
-                                    value={payoutCountryFilter}
-                                    onChange={(e) => setPayoutCountryFilter(e.target.value)}
-                                >
-                                    <option value="all">All Regions</option>
-                                    {countries.map(c => (
-                                        <option key={c.code} value={c.code}>{c.name}</option>
-                                    ))}
-                                </select>
-                            )}
-                            <DateRangeRow 
-                                startDate={startDate}
-                                endDate={endDate}
-                                onStartDateChange={setStartDate}
-                                onEndDateChange={setEndDate}
-                                onClear={() => {
-                                    setStartDate('');
-                                    setEndDate('');
-                                }}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                        {activeTab === 'events' && (
+                            <MultiSelectDropdown
+                                options={[
+                                    { value: 'draft', label: 'Draft' },
+                                    { value: 'published', label: 'Published' },
+                                    { value: 'active', label: 'Active' },
+                                    { value: 'rejected', label: 'Rejected' },
+                                    { value: 'completed', label: 'Completed' },
+                                    { value: 'cancelled', label: 'Cancelled' },
+                                    { value: 'suspended', label: 'Suspended' },
+                                    { value: 'deleted', label: 'Deleted' },
+                                ]}
+                                selectedValues={statusFilter === 'all' ? [] : [statusFilter]}
+                                onChange={(vals) => setStatusFilter(vals.length === 1 ? vals[0] : 'all')}
                             />
-                        </div>
-                    ) : (
+                        )}
+                        {activeTab === 'payouts' && (
+                            <>
+                                <MultiSelectDropdown
+                                    options={[
+                                        { value: 'pending', label: 'Pending' },
+                                        { value: 'processing', label: 'Processing' },
+                                        { value: 'completed', label: 'Completed' },
+                                        { value: 'failed', label: 'Failed' },
+                                        { value: 'rejected', label: 'Rejected' },
+                                        { value: 'hold', label: 'On Hold' },
+                                    ]}
+                                    selectedValues={payoutStatusFilter === 'all' ? [] : [payoutStatusFilter]}
+                                    onChange={(vals) => setPayoutStatusFilter(vals.length === 1 ? vals[0] : 'all')}
+                                />
+                                {!activeAccount?.country_code && (
+                                    <select 
+                                        className={adminStyles.select}
+                                        style={{ height: '40px', width: 'fit-content', minWidth: '130px' }}
+                                        value={payoutCountryFilter}
+                                        onChange={(e) => setPayoutCountryFilter(e.target.value)}
+                                    >
+                                        <option value="all">All Regions</option>
+                                        {countries.map(c => (
+                                            <option key={c.code} value={c.code}>{c.name}</option>
+                                        ))}
+                                    </select>
+                                )}
+                            </>
+                        )}
                         <DateRangeRow 
                             startDate={startDate}
                             endDate={endDate}
@@ -665,7 +689,7 @@ function EventsContent() {
                                 setEndDate('');
                             }}
                         />
-                    )
+                    </div>
                 }
             />
 
@@ -682,51 +706,6 @@ function EventsContent() {
                         <TabsTrigger value="events">Events & tickets</TabsTrigger>
                         <TabsTrigger value="payouts">Payout Queue</TabsTrigger>
                     </TabsList>
-                    
-                    <div className={adminStyles.chipsWrapper}>
-                        {activeTab === 'events' ? (
-                            <FilterChips
-                                options={[
-                                    { value: 'all', label: 'All' },
-                                    { value: 'draft', label: 'Draft' },
-                                    { value: 'published', label: 'Published' },
-                                    { value: 'active', label: 'Active' },
-                                    { value: 'rejected', label: 'Rejected' },
-                                    { value: 'completed', label: 'Completed' },
-                                    { value: 'cancelled', label: 'Cancelled' },
-                                    { value: 'suspended', label: 'Suspended' },
-                                    { value: 'deleted', label: 'Deleted' },
-                                ]}
-                                currentValue={statusFilter}
-                                onChange={setStatusFilter}
-                            />
-                        ) : activeTab === 'forums' ? (
-                            <FilterChips
-                                options={[
-                                    { value: 'all', label: 'All' },
-                                    { value: 'open', label: 'Open' },
-                                    { value: 'read_only', label: 'Read Only' },
-                                    { value: 'archived', label: 'Archived' },
-                                ]}
-                                currentValue={forumStatusFilter}
-                                onChange={setForumStatusFilter}
-                            />
-                        ) : activeTab === 'payouts' ? (
-                            <FilterChips
-                                options={[
-                                    { value: 'pending', label: 'Pending' },
-                                    { value: 'all', label: 'All' },
-                                    { value: 'processing', label: 'Processing' },
-                                    { value: 'completed', label: 'Completed' },
-                                    { value: 'failed', label: 'Failed' },
-                                    { value: 'rejected', label: 'Rejected' },
-                                    { value: 'hold', label: 'On Hold' },
-                                ]}
-                                currentValue={payoutStatusFilter}
-                                onChange={setPayoutStatusFilter}
-                            />
-                        ) : null}
-                    </div>
                 </div>
 
                 <TabsContent value="events">

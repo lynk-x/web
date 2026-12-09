@@ -14,6 +14,7 @@ import FeatureFlagTab from '@/components/system/settings/FeatureFlagTab';
 import RegionsTab from '@/components/system/settings/RegionsTab';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/shared/Tabs';
 import TableToolbar from '@/components/shared/TableToolbar';
+import MultiSelectDropdown from '@/components/shared/MultiSelectDropdown';
 import PageHeader from '@/components/dashboard/PageHeader';
 import { useUrlTab } from '@/hooks/useUrlTab';
 
@@ -60,17 +61,14 @@ function SystemSettingsContent() {
                     activeFilterCount={['config', 'regions'].includes(activeTab) && statusFilter !== 'all' ? 1 : 0}
                     filters={
                         ['config', 'regions'].includes(activeTab) ? (
-                            <div className={adminStyles.filterGroup} style={{ marginBottom: 0 }}>
-                                {[{ value: 'all', label: 'All' }, { value: 'active', label: 'Active' }, { value: 'inactive', label: 'Inactive' }].map(({ value, label }) => (
-                                    <button
-                                        key={value}
-                                        className={`${adminStyles.chip} ${statusFilter === value ? adminStyles.chipActive : ''}`}
-                                        onClick={() => setStatusFilter(value)}
-                                    >
-                                        {label}
-                                    </button>
-                                ))}
-                            </div>
+                            <MultiSelectDropdown
+                                options={[
+                                    { value: 'active', label: 'Active' },
+                                    { value: 'inactive', label: 'Inactive' },
+                                ]}
+                                selectedValues={statusFilter === 'all' ? [] : [statusFilter]}
+                                onChange={(vals) => setStatusFilter(vals.length === 1 ? vals[0] : 'all')}
+                            />
                         ) : undefined
                     }
                 >

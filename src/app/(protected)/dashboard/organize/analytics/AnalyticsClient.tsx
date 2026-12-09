@@ -3,7 +3,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from 'recharts';
 import PerformanceTable, { type PerformanceEvent } from '@/components/features/analytics/PerformanceTable';
-import FilterChips from '@/components/shared/FilterChips';
+import MultiSelectDropdown from '@/components/shared/MultiSelectDropdown';
 import TableToolbar from '@/components/shared/TableToolbar';
 import { useToast } from '@/components/ui/Toast';
 import { useOrganization } from '@/context/OrganizationContext';
@@ -31,7 +31,7 @@ export default function AnalyticsClient() {
     const { activeAccount } = useOrganization();
 
     const [timeRange, setTimeRange] = useState('30');
-    const [statusFilter, setStatusFilter] = useState('all');
+    const [statusFilter, setStatusFilter] = useState<string[]>([]);
     const [activeTab, setActiveTab] = useState('summary');
     const [searchTerm, setSearchTerm] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
@@ -63,7 +63,7 @@ export default function AnalyticsClient() {
 
     const filteredInsights = useMemo(() => {
         return (data.insights || []).filter(item => {
-            const matchesStatus = statusFilter === 'all' || item.status.toLowerCase() === statusFilter.toLowerCase();
+            const matchesStatus = statusFilter.length === 0 || statusFilter.includes(item.status.toLowerCase());
             const matchesSearch = item.event.toLowerCase().includes(searchTerm.toLowerCase());
             return matchesStatus && matchesSearch;
         });
@@ -133,19 +133,30 @@ export default function AnalyticsClient() {
                     searchPlaceholder="Filter by name..."
                     searchValue={searchTerm}
                     onSearchChange={(v) => { setSearchTerm(v); setCurrentPage(1); }}
-                    activeFilterCount={timeRange !== '30' ? 1 : 0}
+                    activeFilterCount={(timeRange !== '30' ? 1 : 0) + (statusFilter.length > 0 ? 1 : 0)}
                     filters={
-                        <select
-                            className={adminStyles.select}
-                            value={timeRange}
-                            onChange={(e) => { setTimeRange(e.target.value); setCurrentPage(1); }}
-                            style={{ width: 'auto', minWidth: '160px' }}
-                        >
-                            <option value="7">Last 7 Days</option>
-                            <option value="30">Last 30 Days</option>
-                            <option value="90">Last 90 Days</option>
-                            <option value="365">Last Year</option>
-                        </select>
+                        <>
+                            <MultiSelectDropdown
+                                options={[
+                                    { value: 'active', label: 'Active' },
+                                    { value: 'past', label: 'Past' },
+                                    { value: 'draft', label: 'Draft' },
+                                ]}
+                                selectedValues={statusFilter}
+                                onChange={(vals) => { setStatusFilter(vals); setCurrentPage(1); }}
+                            />
+                            <select
+                                className={adminStyles.select}
+                                value={timeRange}
+                                onChange={(e) => { setTimeRange(e.target.value); setCurrentPage(1); }}
+                                style={{ width: 'auto', minWidth: '160px' }}
+                            >
+                                <option value="7">Last 7 Days</option>
+                                <option value="30">Last 30 Days</option>
+                                <option value="90">Last 90 Days</option>
+                                <option value="365">Last Year</option>
+                            </select>
+                        </>
                     }
                 />
 
@@ -155,16 +166,6 @@ export default function AnalyticsClient() {
                             <TabsTrigger value="summary">Performance Summary</TabsTrigger>
                             <TabsTrigger value="breakdown">Detailed Breakdown</TabsTrigger>
                         </TabsList>
-                        <FilterChips
-                            options={[
-                                { value: 'all', label: 'All' },
-                                { value: 'active', label: 'Active' },
-                                { value: 'past', label: 'Past' },
-                                { value: 'draft', label: 'Draft' },
-                            ]}
-                            currentValue={statusFilter}
-                            onChange={setStatusFilter}
-                        />
                     </div>
                 </Tabs>
             </div>
