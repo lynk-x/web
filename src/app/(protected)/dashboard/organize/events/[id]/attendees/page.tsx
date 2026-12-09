@@ -10,7 +10,7 @@ import BulkActionsBar, { BulkAction } from '@/components/shared/BulkActionsBar';
 import AttendeeTable from '@/components/features/events/attendees/AttendeeTable';
 import adminStyles from '@/components/dashboard/DashboardShared.module.css';
 import PageHeader from '@/components/dashboard/PageHeader';
-import FilterChips from '@/components/shared/FilterChips';
+import MultiSelectDropdown from '@/components/shared/MultiSelectDropdown';
 import Spinner from '@/components/shared/Spinner';
 import { useConfirmModal } from '@/hooks/useConfirmModal';
 import type { Attendee } from '@/types/organize';
@@ -34,7 +34,7 @@ export default function EventAttendeesPage({ params }: { params: Promise<{ id: s
     const [isLoading, setIsLoading] = useState(true);
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
-    const [statusFilter, setStatusFilter] = useState('all');
+    const [statusFilter, setStatusFilter] = useState<string[]>([]);
     const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
     const [currentPage, setCurrentPage] = useState(1);
     const [eventMeta, setEventMeta] = useState<{ accountId: string; createdAt: string } | null>(null);
@@ -43,9 +43,10 @@ export default function EventAttendeesPage({ params }: { params: Promise<{ id: s
     const fetchAttendees = useCallback(async () => {
         setIsLoading(true);
         try {
-            // First get event created_at and account_id
+            // First get event created_at and account_id from the api schema view
             const { data: eventData, error: evErr } = await supabase
-                .from('events')
+                .schema('api')
+                .from('v1_events')
                 .select('created_at, account_id')
                 .eq('id', id)
                 .maybeSingle();
@@ -105,7 +106,7 @@ export default function EventAttendeesPage({ params }: { params: Promise<{ id: s
         const matchesSearch = a.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
             (a.email && a.email.toLowerCase().includes(searchTerm.toLowerCase())) ||
             a.ticketCode.toLowerCase().includes(searchTerm.toLowerCase());
-        const matchesStatus = statusFilter === 'all' || a.status === statusFilter;
+        const matchesStatus = statusFilter.length === 0 || statusFilter.includes(a.status);
         return matchesSearch && matchesStatus;
     });
 
@@ -193,20 +194,21 @@ export default function EventAttendeesPage({ params }: { params: Promise<{ id: s
                 searchPlaceholder="Search by name, email or ticket code..."
                 searchValue={searchTerm}
                 onSearchChange={setSearchTerm}
-            >
-                <FilterChips
-                    options={[
-                        { value: 'all', label: 'All' },
-                        { value: 'valid', label: 'Valid' },
-                        { value: 'used', label: 'Used' },
-                        { value: 'cancelled', label: 'Cancelled' },
-                        { value: 'transferred', label: 'Transferred' },
-                        { value: 'expired', label: 'Expired' }
-                    ]}
-                    currentValue={statusFilter}
-                    onChange={(val) => setStatusFilter(val)}
-                />
-            </TableToolbar>
+                activeFilterCount={statusFilter.length > 0 ? 1 : 0}
+                filters={
+                    <MultiSelectDropdown
+                        options={[
+                            { value: 'valid', label: 'Valid' },
+                            { value: 'used', label: 'Used' },
+                            { value: 'cancelled', label: 'Cancelled' },
+                            { value: 'transferred', label: 'Transferred' },
+                            { value: 'expired', label: 'Expired' }
+                        ]}
+                        selectedValues={statusFilter}
+                        onChange={setStatusFilter}
+                    />
+                }
+            />
 
             <BulkActionsBar
                 selectedCount={selectedIds.size}

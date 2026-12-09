@@ -277,58 +277,60 @@
     margin-top: auto;
 }
 
-/* ─── Tablets (640 px – 1023 px): fixed 64px icon rail, expandable to 260px ───── */
-@media (min-width: 640px) and (max-width: 1023.98px) {
-    .sidebar:not(.tabletExpanded) {
-        width: 64px;
+/* ─── Phones & Tablets (< 1024 px): fixed icon rail, expandable to 260px ───── */
+@media (max-width: 1023.98px) {
+    .sidebar:not(.railExpanded) {
+        width: 56px;
     }
 
-    .sidebar:not(.tabletExpanded) .logoHeader {
+    .sidebar:not(.railExpanded) .logoHeader {
         padding: 0;
+        height: 64px;
     }
 
-    .sidebar:not(.tabletExpanded) .logoIcon {
+    .sidebar:not(.railExpanded) .logoIcon {
         opacity: 1;
-        width: 36px;
+        width: 32px;
+        height: 32px;
         transform: translateX(0);
     }
 
-    .sidebar:not(.tabletExpanded) .logoCombined {
+    .sidebar:not(.railExpanded) .logoCombined {
         opacity: 0;
         width: 0;
         transform: translateX(8px);
         pointer-events: none;
     }
 
-    .sidebar:not(.tabletExpanded) .bannerText,
-    .sidebar:not(.tabletExpanded) .modeContextSection,
-    .sidebar:not(.tabletExpanded) .navLabel {
+    .sidebar:not(.railExpanded) .bannerText,
+    .sidebar:not(.railExpanded) .modeContextSection,
+    .sidebar:not(.railExpanded) .navLabel {
         display: none;
     }
 
-    .sidebar:not(.tabletExpanded) .nav {
-        padding: var(--spacing-md) var(--spacing-xs);
+    .sidebar:not(.railExpanded) .nav {
+        padding: var(--spacing-sm) 6px;
     }
 
-    .sidebar:not(.tabletExpanded) .navItem {
+    .sidebar:not(.railExpanded) .navItem {
         justify-content: center;
-        padding: 12px;
+        padding: 10px;
         gap: 0;
     }
 
-    .sidebar:not(.tabletExpanded) .footerSection {
-        padding: var(--spacing-md) 0;
+    .sidebar:not(.railExpanded) .footerSection {
+        padding: var(--spacing-sm) 0;
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 12px;
+        gap: 10px;
         border-top: 1px solid rgba(255, 255, 255, 0.06);
     }
 
     .railToggleBtn {
         position: absolute;
         right: -12px;
-        top: 28px;
+        top: 20px;
         width: 24px;
         height: 24px;
         border-radius: 50%;
@@ -343,14 +345,30 @@
     }
 }
 
-/* ─── Phones (< 640 px): slide-over drawer toggled from MobileTopBar ─────────── */
-@media (max-width: 639.98px) {
-    .sidebar {
-        transform: translateX(-100%);
+@media (min-width: 640px) and (max-width: 1023.98px) {
+    .sidebar:not(.railExpanded) {
+        width: 64px;
     }
 
-    .sidebar.mobileOpen {
-        transform: translateX(0);
+    .sidebar:not(.railExpanded) .logoHeader {
+        height: 80px;
+    }
+
+    .sidebar:not(.railExpanded) .logoIcon {
+        width: 36px;
+        height: 36px;
+    }
+
+    .sidebar:not(.railExpanded) .nav {
+        padding: var(--spacing-md) var(--spacing-xs);
+    }
+
+    .sidebar:not(.railExpanded) .navItem {
+        padding: 12px;
+    }
+
+    .railToggleBtn {
+        top: 28px;
     }
 }
 

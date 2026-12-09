@@ -28,7 +28,6 @@ export default function AuthPage() {
     const nextQuery = next ? `?next=${encodeURIComponent(next)}` : '';
 
     const [formError, setFormError] = useState<string | null>(serverError || null);
-    const [noAccountFound, setNoAccountFound] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isOAuthPending, setIsOAuthPending] = useState(false);
     const [isCheckingSession, setIsCheckingSession] = useState(true);
@@ -87,13 +86,11 @@ export default function AuthPage() {
         if (!trimmedEmail) return;
 
         setFormError(null);
-        setNoAccountFound(false);
         setIsSubmitting(true);
         try {
             const supabase = createClient();
             const { error } = await supabase.auth.signInWithOtp({
                 email: trimmedEmail,
-                options: { shouldCreateUser: false },
             });
 
             if (error) throw error;
@@ -101,11 +98,7 @@ export default function AuthPage() {
             setOtpResendCooldown(30);
             setOtpStage('verify');
         } catch (err: unknown) {
-            if (err instanceof Error && err.message.includes('Signups not allowed for otp')) {
-                setNoAccountFound(true);
-            } else {
-                setFormError(getErrorMessage(err) || 'Failed to send a one-time code. Please check your email and try again.');
-            }
+            setFormError(getErrorMessage(err) || 'Failed to send a one-time code. Please check your email and try again.');
         } finally {
             setIsSubmitting(false);
         }
@@ -122,7 +115,6 @@ export default function AuthPage() {
             const supabase = createClient();
             const { error } = await supabase.auth.signInWithOtp({
                 email: trimmedEmail,
-                options: { shouldCreateUser: false },
             });
             if (error) throw error;
             setOtpResendCooldown(30);
@@ -156,6 +148,9 @@ export default function AuthPage() {
 
             if (error) throw error;
 
+            const { error: ensureError } = await supabase.schema('api').rpc('ensure_own_profile');
+            if (ensureError) throw ensureError;
+
             await afterSignedIn();
         } catch (err: unknown) {
             setFormError(getErrorMessage(err) || 'Invalid or expired code. Please try again.');
@@ -183,33 +178,20 @@ export default function AuthPage() {
                 />
             </div>
 
-            <h1 className={styles.title}>Welcome Back</h1>
+            <h1 className={styles.title}>Welcome</h1>
             <p className={styles.subtitle}>
                 {otpStage === 'request'
-                    ? "Enter your email address and we'll send you a one-time code."
+                    ? "Enter your email address to sign in or create an account — we'll send you a one-time code."
                     : `Enter the ${OTP_CODE_LENGTH}-digit code sent to ${email.trim()}.`}
             </p>
 
-            {noAccountFound && (
-                <div style={{ color: 'var(--color-interface-error)', background: 'rgba(239,68,68,0.1)', padding: '12px', borderRadius: '8px', fontSize: '14px', textAlign: 'center', marginBottom: '16px' }}>
-                    We couldn&apos;t find an account for that email.{' '}
-                    <Link
-                        href={`/signup${email.trim() ? `?email=${encodeURIComponent(email.trim())}` : ''}${next ? `${email.trim() ? '&' : '?'}next=${encodeURIComponent(next)}` : ''}`}
-                        style={{ color: 'var(--color-brand-primary)', textDecoration: 'underline', fontWeight: 600 }}
-                    >
-                        Create an account
-                    </Link>
-                    {' '}instead?
-                </div>
-            )}
-
-            {formError && !noAccountFound && (
+            {formError && (
                 <div style={{ color: 'var(--color-interface-error)', background: 'rgba(239,68,68,0.1)', padding: '12px', borderRadius: '8px', fontSize: '14px', textAlign: 'center', marginBottom: '16px' }}>
                     {formError}
                 </div>
             )}
 
-            {serverMessage && !formError && !noAccountFound && (
+            {serverMessage && !formError && (
                 <div style={{ color: 'var(--color-interface-success)', background: 'rgba(34,197,94,0.1)', padding: '12px', borderRadius: '8px', fontSize: '14px', textAlign: 'center', marginBottom: '16px' }}>
                     {serverMessage}
                 </div>
@@ -221,10 +203,7 @@ export default function AuthPage() {
                         <input
                             type="email"
                             value={email}
-                            onChange={(e) => {
-                                setEmail(e.target.value);
-                                if (noAccountFound) setNoAccountFound(false);
-                            }}
+                            onChange={(e) => setEmail(e.target.value)}
                             placeholder="Email Address"
                             className={styles.input}
                             required

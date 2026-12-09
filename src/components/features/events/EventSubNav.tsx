@@ -16,16 +16,14 @@ const EventSubNav = () => {
             label="Event sections"
             tabs={[
                 { label: 'Overview', href: base, exact: true },
-                { label: 'Tiers', href: `${base}/tiers` },
+                { label: 'Ticket Tiers', href: `${base}/tiers` },
                 // Re-enable when introducing sell-side event sponsorships:
                 // { label: 'Sponsorships', href: `${base}/sponsorships` },
                 { label: 'Attendees', href: `${base}/attendees` },
-                { label: 'Check-ins', href: `${base}/check-ins` },
                 { label: 'Promo codes', href: `${base}/promo-codes` },
                 { label: 'Refunds', href: `${base}/refunds` },
                 { label: 'Waitlist', href: `${base}/waitlist` },
-                { label: 'Analytics', href: `/dashboard/organize/analytics/event/${id}` },
-                { label: 'Edit', href: `/dashboard/organize/events/edit/${id}` },
+                { label: 'Analytics', href: `/dashboard/organize/analytics/event/${id}` }
             ]}
         />
     );

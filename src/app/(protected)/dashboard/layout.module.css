@@ -24,11 +24,12 @@
     }
 }
 
-/* Events and ads workspaces: a column holding the mobile top bar and the page, beside the desktop sidebar. */
+/* Content column beside the fixed sidebar/rail across all screen sizes. */
 .column {
     flex: 1;
     min-width: 0;
-    max-width: 100%;
+    margin-left: 56px;
+    max-width: calc(100vw - 56px);
     display: flex;
     flex-direction: column;
 }
@@ -36,7 +37,7 @@
 .mainInColumn {
     flex: 1;
     min-width: 0;
-    padding: var(--spacing-md) var(--spacing-lg);
+    padding: var(--spacing-md);
     padding-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--spacing-lg));
 }
 

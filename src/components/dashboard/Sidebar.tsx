@@ -13,34 +13,27 @@ import { useAuth } from '@/context/AuthContext';
 import { useOrganization } from '@/context/OrganizationContext';
 import { useAccountPermissions } from '@/hooks/useAccountPermissions';
 
-interface SidebarProps {
-    mobileOpen?: boolean;
-    onCloseMobile?: () => void;
-}
-
-// ─── Component ───────────────────────────────────────────────────────────────
-
-/**
- * Main dashboard sidebar.
- *
- * Acts as an orchestrator that composes:
- * - Logo link
- * - Organization Switcher
- * - Nav links driven by `navGroups` from `sidebarNav.tsx`
- * - `SidebarUserProfile` — footer user card
- *
- * Mode is derived from the current URL path and synchronized on navigation.
- */
-const Sidebar = ({ mobileOpen = false, onCloseMobile }: SidebarProps) => {
+const Sidebar = () => {
     const pathname = usePathname();
     const { user } = useAuth();
     const { activeAccount } = useOrganization();
     const { can, loading: permsLoading } = useAccountPermissions(activeAccount?.id);
-    const [tabletExpanded, setTabletExpanded] = useState(false);
+    const [railExpanded, setRailExpanded] = useState(false);
 
     useEffect(() => {
-        setTabletExpanded(false);
+        setRailExpanded(false);
     }, [pathname]);
+
+    useEffect(() => {
+        if (railExpanded) {
+            document.body.dataset.mobileDrawerOpen = 'true';
+        } else {
+            delete document.body.dataset.mobileDrawerOpen;
+        }
+        return () => {
+            delete document.body.dataset.mobileDrawerOpen;
+        };
+    }, [railExpanded]);
 
     const mode = useMemo<DashboardMode>(() => modeFromPathname(pathname), [pathname]);
 
@@ -67,18 +60,15 @@ const Sidebar = ({ mobileOpen = false, onCloseMobile }: SidebarProps) => {
 
     return (
         <>
-            {(mobileOpen || tabletExpanded) && (
+            {railExpanded && (
                 <div
                     className={styles.backdrop}
-                    onClick={() => {
-                        setTabletExpanded(false);
-                        onCloseMobile?.();
-                    }}
+                    onClick={() => setRailExpanded(false)}
                     role="presentation"
                 />
             )}
             <aside
-                className={`${styles.sidebar} ${mobileOpen ? styles.mobileOpen : ''} ${tabletExpanded ? styles.tabletExpanded : ''}`}
+                className={`${styles.sidebar} ${railExpanded ? styles.railExpanded : ''}`}
             >
                 {isUnverified && (
                     <div className={styles.verificationBanner}>
@@ -111,11 +101,11 @@ const Sidebar = ({ mobileOpen = false, onCloseMobile }: SidebarProps) => {
                     <button
                         type="button"
                         className={styles.railToggleBtn}
-                        onClick={() => setTabletExpanded((prev) => !prev)}
-                        aria-label={tabletExpanded ? 'Collapse sidebar' : 'Expand sidebar'}
+                        onClick={() => setRailExpanded((prev) => !prev)}
+                        aria-label={railExpanded ? 'Collapse sidebar' : 'Expand sidebar'}
                     >
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                            {tabletExpanded ? (
+                            {railExpanded ? (
                                 <polyline points="15 18 9 12 15 6" />
                             ) : (
                                 <polyline points="9 18 15 12 9 6" />
@@ -168,10 +158,7 @@ const Sidebar = ({ mobileOpen = false, onCloseMobile }: SidebarProps) => {
                                 key={item.href}
                                 href={item.href}
                                 title={item.name}
-                                onClick={() => {
-                                    setTabletExpanded(false);
-                                    onCloseMobile?.();
-                                }}
+                                onClick={() => setRailExpanded(false)}
                                 className={`${styles.navItem} ${isActive ? styles.active : ''}`}
                             >
                                 <span className={styles.navIcon}>
@@ -187,7 +174,7 @@ const Sidebar = ({ mobileOpen = false, onCloseMobile }: SidebarProps) => {
             {/* Organization Switcher + Notifications */}
             <div
                 className={styles.footerSection}
-                data-sidebar-expanded={tabletExpanded ? 'true' : 'false'}
+                data-sidebar-expanded={railExpanded ? 'true' : 'false'}
             >
                 <NotificationBellButton />
                 <OrganizationSwitcher pos="bottom" />
