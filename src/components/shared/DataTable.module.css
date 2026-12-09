@@ -11,8 +11,14 @@
     background-color: var(--color-interface-surface);
     border: 1px solid var(--color-interface-outline);
     border-radius: var(--radius-xl);
-    /* Allow dropdowns to overflow the container */
+    max-width: 100%;
+    /* Allow dropdowns to overflow the container on desktop */
     overflow: visible;
+}
+
+.tableScroll {
+    width: 100%;
+    max-width: 100%;
 }
 
 .table {
@@ -85,6 +91,15 @@
     opacity: 0.5;
 }
 
+
+/* ─── Tablets (640 px – 1023 px): scroll only the table horizontally, never the page ─ */
+@media (min-width: 640px) and (max-width: 1023.98px) {
+    .tableScroll {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        border-radius: var(--radius-xl);
+    }
+}
 
 /* ─── Phones: native list-item card (Option 3) ─────────────────────────────────
    Row 1: optional checkbox + Title (data-first) on the left, Status badge on the right.

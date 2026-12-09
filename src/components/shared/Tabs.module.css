@@ -52,8 +52,8 @@
 }
 
 
-/* Phones: the tab row scrolls sideways inside its own width instead of pushing the page wider. */
-@media (max-width: 639.98px) {
+/* Phones & tablets: the tab row scrolls sideways inside its own width instead of pushing the page wider. */
+@media (max-width: 1023.98px) {
     .tabsList {
         width: 100%;
         max-width: 100%;

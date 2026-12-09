@@ -72,6 +72,7 @@ function DataTable<T extends { id: string | number }>({
 
     return (
         <div className={`${styles.tableContainer} ${className}`}>
+            <div className={styles.tableScroll}>
             <table className={`${styles.table} table-sticky-header`}>
                 <thead>
                     <tr>
@@ -188,6 +189,7 @@ function DataTable<T extends { id: string | number }>({
                     )}
                 </tbody>
             </table>
+            </div>
 
             {/* Pagination */}
             {onPageChange && (
