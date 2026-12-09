@@ -273,41 +273,8 @@
     text-overflow: ellipsis;
 }
 
-.expandedFooter {
+.footerSection {
     margin-top: auto;
-}
-
-.railFooter {
-    display: none;
-}
-
-.railOrgBtn {
-    width: 40px;
-    height: 40px;
-    padding: 0;
-    overflow: hidden;
-    border-radius: 50%;
-    border: 1px solid var(--color-interface-outline);
-    background: rgba(255, 255, 255, 0.08);
-    color: var(--color-utility-primaryText);
-    font-size: 12px;
-    font-weight: 700;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: border-color 0.2s, transform 0.2s;
-}
-
-.railOrgAvatar {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
-
-.railOrgBtn:hover {
-    border-color: var(--color-brand-primary);
-    color: var(--color-brand-primary);
 }
 
 /* ─── Tablets (640 px – 1023 px): fixed 64px icon rail, expandable to 260px ───── */
@@ -335,8 +302,7 @@
 
     .sidebar:not(.tabletExpanded) .bannerText,
     .sidebar:not(.tabletExpanded) .modeContextSection,
-    .sidebar:not(.tabletExpanded) .navLabel,
-    .sidebar:not(.tabletExpanded) .expandedFooter {
+    .sidebar:not(.tabletExpanded) .navLabel {
         display: none;
     }
 
@@ -350,8 +316,7 @@
         gap: 0;
     }
 
-    .sidebar:not(.tabletExpanded) .railFooter {
-        margin-top: auto;
+    .sidebar:not(.tabletExpanded) .footerSection {
         padding: var(--spacing-md) 0;
         display: flex;
         flex-direction: column;

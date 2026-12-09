@@ -73,10 +73,11 @@ const NotificationBellButton = ({ variant = 'sidebar' }: { variant?: 'sidebar' |
     return (
         <Link
             href="/dashboard/notifications"
+            title="Notifications"
             className={`${styles.button} ${isActive ? styles.active : ''}`}
         >
-            <span>Notifications</span>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <span className={styles.label}>Notifications</span>
+            <div className={styles.iconGroup}>
                 {unreadCount > 0 && (
                     <span className={styles.badge}>{unreadCount > 99 ? '99+' : unreadCount}</span>
                 )}

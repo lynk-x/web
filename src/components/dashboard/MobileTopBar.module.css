@@ -195,8 +195,7 @@
 }
 
 @media (min-width: 640px) {
-    .bar,
-    .bulkBackdrop {
+    .bar {
         display: none;
     }
 }

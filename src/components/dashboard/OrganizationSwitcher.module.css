@@ -300,3 +300,52 @@
     text-transform: uppercase;
     margin-top: 1px;
 }
+
+@media (min-width: 640px) and (max-width: 1023.98px) {
+    :global([data-sidebar-expanded="false"]) .container {
+        padding: 0;
+        margin: 0;
+        display: flex;
+        justify-content: center;
+    }
+
+    :global([data-sidebar-expanded="false"]) .loadingState {
+        width: 40px;
+        height: 40px;
+        padding: 0;
+        margin: 0;
+        border-radius: 50%;
+        font-size: 0;
+    }
+
+    :global([data-sidebar-expanded="false"]) .trigger {
+        width: 40px;
+        height: 40px;
+        padding: 0;
+        justify-content: center;
+        border-radius: 50%;
+    }
+
+    :global([data-sidebar-expanded="false"]) .activeAccountInfo {
+        justify-content: center;
+        gap: 0;
+    }
+
+    :global([data-sidebar-expanded="false"]) .avatar {
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        border: none;
+    }
+
+    :global([data-sidebar-expanded="false"]) .textContainer,
+    :global([data-sidebar-expanded="false"]) .chevron {
+        display: none;
+    }
+
+    :global([data-sidebar-expanded="false"]) .dropdown {
+        left: 56px;
+        bottom: 0;
+        width: 240px;
+    }
+}

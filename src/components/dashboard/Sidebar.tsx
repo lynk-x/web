@@ -65,13 +65,6 @@ const Sidebar = ({ mobileOpen = false, onCloseMobile }: SidebarProps) => {
     const SIDEBAR_HIDDEN_PATHS = ['/dashboard'];
     if (SIDEBAR_HIDDEN_PATHS.includes(pathname)) return null;
 
-    const accountInitials = (activeAccount?.name || 'Org')
-        .trim()
-        .split(/\s+/)
-        .slice(0, 2)
-        .map((w) => w.charAt(0).toUpperCase())
-        .join('') || 'O';
-
     return (
         <>
             {(mobileOpen || tabletExpanded) && (
@@ -192,32 +185,12 @@ const Sidebar = ({ mobileOpen = false, onCloseMobile }: SidebarProps) => {
             </nav>
 
             {/* Organization Switcher + Notifications */}
-            <div className={styles.expandedFooter}>
+            <div
+                className={styles.footerSection}
+                data-sidebar-expanded={tabletExpanded ? 'true' : 'false'}
+            >
                 <NotificationBellButton />
                 <OrganizationSwitcher pos="bottom" />
-            </div>
-
-            <div className={styles.railFooter}>
-                <NotificationBellButton variant="icon" />
-                <button
-                    type="button"
-                    className={styles.railOrgBtn}
-                    onClick={() => setTabletExpanded(true)}
-                    title={activeAccount?.name ? `Switch workspace (${activeAccount.name})` : 'Switch workspace'}
-                    aria-label="Expand sidebar to switch workspace"
-                >
-                    {activeAccount?.logoUrl ? (
-                        <Image
-                            src={activeAccount.logoUrl}
-                            alt={activeAccount.name}
-                            width={40}
-                            height={40}
-                            className={styles.railOrgAvatar}
-                        />
-                    ) : (
-                        accountInitials
-                    )}
-                </button>
             </div>
 
         </aside>
