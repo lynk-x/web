@@ -589,13 +589,13 @@
 }
 
 
-/* Phones: docked actions sit in a bar above the bottom tab bar, secondary then primary as on desktop. */
+/* Phones: docked actions sit at the bottom of the screen, secondary then primary as on desktop. */
 @media (max-width: 639.98px) {
     .headerActionsDocked {
         position: fixed;
         left: 0;
         right: 0;
-        bottom: calc(56px + env(safe-area-inset-bottom, 0px));
+        bottom: env(safe-area-inset-bottom, 0px);
         z-index: 190;
         width: auto;
         padding: var(--spacing-md) var(--spacing-lg);

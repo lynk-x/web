@@ -8,6 +8,10 @@
     align-items: flex-end;
 }
 
+:global(body[data-mobile-drawer-open="true"]) .fabContainer {
+    display: none;
+}
+
 .fabButton {
     width: 56px;
     height: 56px;

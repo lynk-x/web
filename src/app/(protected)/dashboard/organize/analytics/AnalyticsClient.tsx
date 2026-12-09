@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from 'recharts';
 import PerformanceTable, { type PerformanceEvent } from '@/components/features/analytics/PerformanceTable';
 import FilterChips from '@/components/shared/FilterChips';
@@ -35,7 +35,12 @@ export default function AnalyticsClient() {
     const [activeTab, setActiveTab] = useState('summary');
     const [searchTerm, setSearchTerm] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
+    const [isMounted, setIsMounted] = useState(false);
     const itemsPerPage = useResponsivePageSize({ chromeHeight: 760 });
+
+    useEffect(() => {
+        setIsMounted(true);
+    }, []);
 
     // Fetch metrics dynamically using our pre-hydrated React Query hook!
     const { data: rawData, isLoading } = useSupabaseQuery<AnalyticsData>(
@@ -162,51 +167,55 @@ export default function AnalyticsClient() {
                 <div className={adminStyles.subPageGridBalanced} style={{ marginTop: 'var(--spacing-md)' }}>
                     <div className={`${adminStyles.pageCard} tour-analytics-trend`}>
                         <h2 className={adminStyles.sectionTitle}>Revenue Trend</h2>
-                        <div style={{ height: '300px', width: '100%', marginTop: '16px' }}>
-                            <ResponsiveContainer width="100%" height="100%">
-                                <AreaChart data={data.timeSeries}>
-                                    <defs>
-                                        <linearGradient id="colorRev" x1="0" y1="0" x2="0" y2="1">
-                                            <stop offset="5%" stopColor="var(--color-brand-primary)" stopOpacity={0.1} />
-                                            <stop offset="95%" stopColor="var(--color-brand-primary)" stopOpacity={0} />
-                                        </linearGradient>
-                                    </defs>
-                                    <CartesianGrid strokeDasharray="3 3" stroke="var(--color-interface-outline)" vertical={false} />
-                                    <XAxis dataKey="name" stroke="var(--color-utility-primaryText)" opacity={0.5} fontSize={12} tickLine={false} axisLine={false} />
-                                    <YAxis stroke="var(--color-utility-primaryText)" opacity={0.5} fontSize={12} tickLine={false} axisLine={false} tickFormatter={(v) => `KES ${v / 1000}k`} />
-                                    <Tooltip
-                                        contentStyle={{ backgroundColor: 'var(--color-interface-surface)', border: '1px solid var(--color-interface-outline)', borderRadius: '8px', color: 'var(--color-utility-primaryText)' }}
-                                        itemStyle={{ color: 'var(--color-brand-primary)' }}
-                                    />
-                                    <Area type="monotone" dataKey="revenue" stroke="var(--color-brand-primary)" fillOpacity={1} fill="url(#colorRev)" strokeWidth={2} />
-                                </AreaChart>
-                            </ResponsiveContainer>
+                        <div style={{ height: '300px', width: '100%', minWidth: 0, marginTop: '16px' }}>
+                            {isMounted && (
+                                <ResponsiveContainer width="100%" height={300} minWidth={0}>
+                                    <AreaChart data={data.timeSeries}>
+                                        <defs>
+                                            <linearGradient id="colorRev" x1="0" y1="0" x2="0" y2="1">
+                                                <stop offset="5%" stopColor="var(--color-brand-primary)" stopOpacity={0.1} />
+                                                <stop offset="95%" stopColor="var(--color-brand-primary)" stopOpacity={0} />
+                                            </linearGradient>
+                                        </defs>
+                                        <CartesianGrid strokeDasharray="3 3" stroke="var(--color-interface-outline)" vertical={false} />
+                                        <XAxis dataKey="name" stroke="var(--color-utility-primaryText)" opacity={0.5} fontSize={12} tickLine={false} axisLine={false} />
+                                        <YAxis stroke="var(--color-utility-primaryText)" opacity={0.5} fontSize={12} tickLine={false} axisLine={false} tickFormatter={(v) => `KES ${v / 1000}k`} />
+                                        <Tooltip
+                                            contentStyle={{ backgroundColor: 'var(--color-interface-surface)', border: '1px solid var(--color-interface-outline)', borderRadius: '8px', color: 'var(--color-utility-primaryText)' }}
+                                            itemStyle={{ color: 'var(--color-brand-primary)' }}
+                                        />
+                                        <Area type="monotone" dataKey="revenue" stroke="var(--color-brand-primary)" fillOpacity={1} fill="url(#colorRev)" strokeWidth={2} />
+                                    </AreaChart>
+                                </ResponsiveContainer>
+                            )}
                         </div>
                     </div>
 
                     <div className={adminStyles.pageCard}>
                         <h2 className={adminStyles.sectionTitle}>Volume by Event</h2>
-                        <div style={{ height: '300px', width: '100%', marginTop: '16px' }}>
-                            <ResponsiveContainer width="100%" height="100%">
-                                <BarChart data={filteredInsights}>
-                                    <CartesianGrid strokeDasharray="3 3" stroke="var(--color-interface-outline)" vertical={false} />
-                                    <XAxis
-                                        dataKey="event"
-                                        stroke="var(--color-utility-primaryText)"
-                                        opacity={0.5}
-                                        fontSize={10}
-                                        tickLine={false}
-                                        axisLine={false}
-                                        tickFormatter={(val) => val.length > 15 ? val.substring(0, 12) + '...' : val}
-                                    />
-                                    <YAxis stroke="var(--color-utility-primaryText)" opacity={0.5} fontSize={12} tickLine={false} axisLine={false} />
-                                    <Tooltip
-                                        cursor={{ fill: 'rgba(255,255,255,0.05)' }}
-                                        contentStyle={{ backgroundColor: 'var(--color-interface-surface)', border: '1px solid var(--color-interface-outline)', borderRadius: '8px' }}
-                                    />
-                                    <Bar dataKey="ticketsSold" fill="var(--color-brand-primary)" radius={[4, 4, 0, 0]} barSize={40} />
-                                </BarChart>
-                            </ResponsiveContainer>
+                        <div style={{ height: '300px', width: '100%', minWidth: 0, marginTop: '16px' }}>
+                            {isMounted && (
+                                <ResponsiveContainer width="100%" height={300} minWidth={0}>
+                                    <BarChart data={filteredInsights}>
+                                        <CartesianGrid strokeDasharray="3 3" stroke="var(--color-interface-outline)" vertical={false} />
+                                        <XAxis
+                                            dataKey="event"
+                                            stroke="var(--color-utility-primaryText)"
+                                            opacity={0.5}
+                                            fontSize={10}
+                                            tickLine={false}
+                                            axisLine={false}
+                                            tickFormatter={(val) => val.length > 15 ? val.substring(0, 12) + '...' : val}
+                                        />
+                                        <YAxis stroke="var(--color-utility-primaryText)" opacity={0.5} fontSize={12} tickLine={false} axisLine={false} />
+                                        <Tooltip
+                                            cursor={{ fill: 'rgba(255,255,255,0.05)' }}
+                                            contentStyle={{ backgroundColor: 'var(--color-interface-surface)', border: '1px solid var(--color-interface-outline)', borderRadius: '8px' }}
+                                        />
+                                        <Bar dataKey="ticketsSold" fill="var(--color-brand-primary)" radius={[4, 4, 0, 0]} barSize={40} />
+                                    </BarChart>
+                                </ResponsiveContainer>
+                            )}
                         </div>
                     </div>
                 </div>

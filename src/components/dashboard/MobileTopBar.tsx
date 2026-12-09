@@ -54,6 +54,18 @@ const MobileTopBar = () => {
         setBulkMenuOpen(false);
     }, [pathname]);
 
+    // Hide the Support FAB while the mobile drawer is open.
+    useEffect(() => {
+        if (drawerOpen) {
+            document.body.dataset.mobileDrawerOpen = 'true';
+        } else {
+            delete document.body.dataset.mobileDrawerOpen;
+        }
+        return () => {
+            delete document.body.dataset.mobileDrawerOpen;
+        };
+    }, [drawerOpen]);
+
     const filteredGroups = useMemo(() => {
         const groups = navGroups[mode] ?? [];
         if (mode !== 'admin') return groups;

@@ -133,6 +133,9 @@ function DataTable<T extends { id: string | number }>({
                                 </td>
                             ))}
 
+                            {/* Forces metadata chips onto a new line below Row 1 on phones even when no Status column exists. */}
+                            <td className={styles.mobileRowBreak} aria-hidden="true" />
+
                             {/* Row actions */}
                             {getActions && (() => {
                                 const rowActions = getActions(item);
