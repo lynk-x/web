@@ -7,7 +7,6 @@ import TableRowActions from './TableRowActions';
 import Pagination from './Pagination';
 import Spinner from './Spinner';
 import { useTableSelection } from '@/hooks/useTableSelection';
-import type { ActionItem } from '@/types/shared';
 
 // ─── Public Types ────────────────────────────────────────────────────────────
 
@@ -137,39 +136,13 @@ function DataTable<T extends { id: string | number }>({
                             <td className={styles.mobileRowBreak} aria-hidden="true" />
 
                             {/* Row actions */}
-                            {getActions && (() => {
-                                const rowActions = getActions(item);
-                                const clickableActions = rowActions.filter(
-                                    (action): action is Exclude<ActionItem, { divider: true }> => !('divider' in action && action.divider)
-                                );
-                                return (
-                                    <td className={styles.actionsCell} style={{ paddingLeft: '0', textAlign: 'right', width: '80px' }}>
-                                        <div className={styles.actions}>
-                                            <TableRowActions actions={rowActions} />
-                                        </div>
-                                        {clickableActions.length > 0 && (
-                                            <div className={styles.mobileCardActions}>
-                                                {clickableActions.map((action, actionIdx) => (
-                                                    <button
-                                                        key={actionIdx}
-                                                        type="button"
-                                                        disabled={action.disabled}
-                                                        className={`${styles.mobileActionBtn} ${action.variant ? styles[`mobileAction_${action.variant}`] ?? '' : ''}`}
-                                                        onClick={(e) => {
-                                                            e.preventDefault();
-                                                            e.stopPropagation();
-                                                            if (!action.disabled) action.onClick();
-                                                        }}
-                                                    >
-                                                        {action.icon && <span className={styles.mobileActionIcon}>{action.icon}</span>}
-                                                        <span>{action.label}</span>
-                                                    </button>
-                                                ))}
-                                            </div>
-                                        )}
-                                    </td>
-                                );
-                            })()}
+                            {getActions && (
+                                <td className={styles.actionsCell} style={{ paddingLeft: '0', textAlign: 'right', width: '80px' }}>
+                                    <div className={styles.actions}>
+                                        <TableRowActions actions={getActions(item)} />
+                                    </div>
+                                </td>
+                            )}
                         </tr>
                     ))}
 
