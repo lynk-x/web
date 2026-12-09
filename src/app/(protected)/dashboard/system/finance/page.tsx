@@ -316,6 +316,21 @@ function GlobalFinanceContent() {
                 searchPlaceholder="Search wallets, tax rates, currency, providers, or plans..."
                 searchValue={searchTerm}
                 onSearchChange={setSearchTerm}
+                activeFilterCount={activeTab === 'wallets' && walletStatusFilter !== 'all' ? 1 : 0}
+                filters={
+                    activeTab === 'wallets' ? (
+                        <FilterChips
+                            options={[
+                                { value: 'all', label: 'All' },
+                                { value: 'active', label: 'Active' },
+                                { value: 'frozen', label: 'Frozen' },
+                                { value: 'restricted', label: 'Restricted' },
+                            ]}
+                            currentValue={walletStatusFilter}
+                            onChange={setWalletStatusFilter}
+                        />
+                    ) : undefined
+                }
             >
                 {activeTab === 'tax-rates' && (
                     <button className={adminStyles.btnPrimary} onClick={() => {
@@ -339,18 +354,6 @@ function GlobalFinanceContent() {
                     </TabsList>
 
                     <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-                        {activeTab === 'wallets' && (
-                            <FilterChips
-                                options={[
-                                    { value: 'all', label: 'All' },
-                                    { value: 'active', label: 'Active' },
-                                    { value: 'frozen', label: 'Frozen' },
-                                    { value: 'restricted', label: 'Restricted' },
-                                ]}
-                                currentValue={walletStatusFilter}
-                                onChange={setWalletStatusFilter}
-                            />
-                        )}
                         {activeTab === 'fx-rates' && (
                             <button
                                 className={adminStyles.btnSecondary}

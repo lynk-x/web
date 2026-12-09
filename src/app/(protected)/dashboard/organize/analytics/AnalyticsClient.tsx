@@ -129,19 +129,25 @@ export default function AnalyticsClient() {
             </div>
 
             <div className="tour-analytics-range" style={{ marginTop: 'var(--spacing-md)' }}>
-                <TableToolbar searchPlaceholder="Filter by name..." searchValue={searchTerm} onSearchChange={(v) => { setSearchTerm(v); setCurrentPage(1); }}>
-                    <select
-                        className={adminStyles.select}
-                        value={timeRange}
-                        onChange={(e) => { setTimeRange(e.target.value); setCurrentPage(1); }}
-                        style={{ width: 'auto', minWidth: '160px' }}
-                    >
-                        <option value="7">Last 7 Days</option>
-                        <option value="30">Last 30 Days</option>
-                        <option value="90">Last 90 Days</option>
-                        <option value="365">Last Year</option>
-                    </select>
-                </TableToolbar>
+                <TableToolbar
+                    searchPlaceholder="Filter by name..."
+                    searchValue={searchTerm}
+                    onSearchChange={(v) => { setSearchTerm(v); setCurrentPage(1); }}
+                    activeFilterCount={timeRange !== '30' ? 1 : 0}
+                    filters={
+                        <select
+                            className={adminStyles.select}
+                            value={timeRange}
+                            onChange={(e) => { setTimeRange(e.target.value); setCurrentPage(1); }}
+                            style={{ width: 'auto', minWidth: '160px' }}
+                        >
+                            <option value="7">Last 7 Days</option>
+                            <option value="30">Last 30 Days</option>
+                            <option value="90">Last 90 Days</option>
+                            <option value="365">Last Year</option>
+                        </select>
+                    }
+                />
 
                 <Tabs value={activeTab} onValueChange={setActiveTab}>
                     <div style={{ marginTop: 'var(--spacing-md)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--spacing-sm)' }}>

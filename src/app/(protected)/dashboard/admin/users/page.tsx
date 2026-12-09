@@ -176,32 +176,36 @@ function AccountsContent() {
                 searchPlaceholder="Search accounts, names or emails..." 
                 searchValue={searchTerm} 
                 onSearchChange={setSearchTerm}
-            >
-                {activeTab === 'accounts' && (
-                    <div style={{ display: 'flex', gap: '8px' }}>
-                        <Select 
-                            value={typeFilter}
-                            onChange={(e) => setTypeFilter(e.target.value)}
-                            options={[
-                                { value: 'all', label: 'All Types' },
-                                { value: 'organizer', label: 'Organizers' },
-                                { value: 'advertiser', label: 'Advertisers' },
-                                { value: 'attendee', label: 'Attendees' }
-                            ]}
+                activeFilterCount={(activeTab === 'accounts' && typeFilter !== 'all' ? 1 : 0) + (startDate || endDate ? 1 : 0)}
+                filters={
+                    <>
+                        {activeTab === 'accounts' && (
+                            <div style={{ display: 'flex', gap: '8px' }}>
+                                <Select 
+                                    value={typeFilter}
+                                    onChange={(e) => setTypeFilter(e.target.value)}
+                                    options={[
+                                        { value: 'all', label: 'All Types' },
+                                        { value: 'organizer', label: 'Organizers' },
+                                        { value: 'advertiser', label: 'Advertisers' },
+                                        { value: 'attendee', label: 'Attendees' }
+                                    ]}
+                                />
+                            </div>
+                        )}
+                        <DateRangeRow 
+                            startDate={startDate}
+                            endDate={endDate}
+                            onStartDateChange={setStartDate}
+                            onEndDateChange={setEndDate}
+                            onClear={() => {
+                                setStartDate('');
+                                setEndDate('');
+                            }}
                         />
-                    </div>
-                )}
-                <DateRangeRow 
-                    startDate={startDate}
-                    endDate={endDate}
-                    onStartDateChange={setStartDate}
-                    onEndDateChange={setEndDate}
-                    onClear={() => {
-                        setStartDate('');
-                        setEndDate('');
-                    }}
-                />
-            </TableToolbar>
+                    </>
+                }
+            />
 
             <Tabs value={activeTab} onValueChange={handleTabChange} className={styles.tabs}>
                 <div className={adminStyles.tabsHeaderRow}>

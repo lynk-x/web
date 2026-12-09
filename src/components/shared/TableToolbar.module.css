@@ -9,11 +9,19 @@
     max-width: 100%;
 }
 
-.searchContainer {
-    position: relative;
+.searchRow {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
     flex: 1;
     min-width: 240px;
     max-width: 400px;
+}
+
+.searchContainer {
+    position: relative;
+    flex: 1;
+    min-width: 0;
 }
 
 .searchIcon {
@@ -52,21 +60,105 @@
     max-width: 100%;
 }
 
+.desktopFilters {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-md);
+    flex-wrap: wrap;
+}
+
+.mobileFilterBtn,
+.mobileStandaloneFilterRow,
+.mobileFiltersPanel {
+    display: none;
+}
+
 /* Response handling for smaller screens */
 @media (max-width: 768px) {
     .toolbar {
         flex-direction: column;
         align-items: stretch;
+        gap: var(--spacing-sm);
     }
 
-    .searchContainer {
+    .searchRow {
         max-width: none;
+        width: 100%;
+        min-width: 0;
+    }
+
+    .desktopFilters {
+        display: none;
+    }
+
+    .mobileStandaloneFilterRow {
+        display: flex;
+        justify-content: flex-end;
+    }
+
+    .mobileFilterBtn {
+        position: relative;
+        flex: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 40px;
+        height: 40px;
+        border-radius: var(--radius-md);
+        border: 1px solid var(--color-interface-outline);
+        background-color: rgba(255, 255, 255, 0.05);
+        color: var(--color-utility-primaryText);
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .mobileFilterBtnActive {
+        border-color: var(--color-brand-primary);
+        color: var(--color-brand-primary);
+        background-color: rgba(var(--color-brand-primary-rgb), 0.08);
+    }
+
+    .filterBadge {
+        position: absolute;
+        top: -5px;
+        right: -5px;
+        min-width: 18px;
+        height: 18px;
+        padding: 0 5px;
+        border-radius: 999px;
+        background: var(--color-brand-primary);
+        color: var(--color-utility-secondaryText);
+        font-size: 11px;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .mobileFiltersPanel {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--spacing-sm);
+        padding: var(--spacing-md);
+        border-radius: var(--radius-lg);
+        background-color: var(--color-interface-surface);
+        border: 1px solid var(--color-interface-outline);
+        width: 100%;
+    }
+
+    .mobileFiltersPanel :global(.filter-chips) {
+        flex-wrap: wrap;
     }
 
     .filtersContainer {
         justify-content: flex-start;
         margin-left: 0;
         width: 100%;
+    }
+
+    .filtersContainer:empty {
+        display: none;
     }
 }
 

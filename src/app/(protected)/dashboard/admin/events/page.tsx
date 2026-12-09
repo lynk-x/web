@@ -626,22 +626,35 @@ function EventsContent() {
                 }
                 searchValue={searchTerm}
                 onSearchChange={setSearchTerm}
-            >
-                {activeTab === 'payouts' ? (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-                        {!activeAccount?.country_code && (
-                            <select 
-                                className={adminStyles.select}
-                                style={{ height: '40px', width: 'fit-content', minWidth: '130px' }}
-                                value={payoutCountryFilter}
-                                onChange={(e) => setPayoutCountryFilter(e.target.value)}
-                            >
-                                <option value="all">All Regions</option>
-                                {countries.map(c => (
-                                    <option key={c.code} value={c.code}>{c.name}</option>
-                                ))}
-                            </select>
-                        )}
+                activeFilterCount={(activeTab === 'payouts' && !activeAccount?.country_code && payoutCountryFilter !== 'all' ? 1 : 0) + (startDate || endDate ? 1 : 0)}
+                filters={
+                    activeTab === 'payouts' ? (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
+                            {!activeAccount?.country_code && (
+                                <select 
+                                    className={adminStyles.select}
+                                    style={{ height: '40px', width: 'fit-content', minWidth: '130px' }}
+                                    value={payoutCountryFilter}
+                                    onChange={(e) => setPayoutCountryFilter(e.target.value)}
+                                >
+                                    <option value="all">All Regions</option>
+                                    {countries.map(c => (
+                                        <option key={c.code} value={c.code}>{c.name}</option>
+                                    ))}
+                                </select>
+                            )}
+                            <DateRangeRow 
+                                startDate={startDate}
+                                endDate={endDate}
+                                onStartDateChange={setStartDate}
+                                onEndDateChange={setEndDate}
+                                onClear={() => {
+                                    setStartDate('');
+                                    setEndDate('');
+                                }}
+                            />
+                        </div>
+                    ) : (
                         <DateRangeRow 
                             startDate={startDate}
                             endDate={endDate}
@@ -652,20 +665,9 @@ function EventsContent() {
                                 setEndDate('');
                             }}
                         />
-                    </div>
-                ) : (
-                    <DateRangeRow 
-                        startDate={startDate}
-                        endDate={endDate}
-                        onStartDateChange={setStartDate}
-                        onEndDateChange={setEndDate}
-                        onClear={() => {
-                            setStartDate('');
-                            setEndDate('');
-                        }}
-                    />
-                )}
-            </TableToolbar>
+                    )
+                }
+            />
 
             <BulkActionsBar
                 selectedCount={selectedEventIds.size}

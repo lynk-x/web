@@ -526,23 +526,25 @@ export default function OrganizerEventsPage() {
             <div className="tour-events-filter">
                 <TableToolbar
                     searchValue={searchTerm}
-                onSearchChange={setSearchTerm}
-                searchPlaceholder="Search events..."
-            >
-                <FilterChips
-                    options={[
-                        { value: 'all', label: 'All' },
-                        { value: 'draft', label: 'Draft' },
-                        { value: 'published', label: 'Published' },
-                        { value: 'active', label: 'Active' },
-                        { value: 'completed', label: 'Completed' },
-                        { value: 'cancelled', label: 'Cancelled' },
-                        { value: 'suspended', label: 'Suspended' }
-                    ]}
-                    currentValue={statusFilter}
-                     onChange={(val) => setStatusFilter(val as OrganizerEvent['status'] | 'all')}
+                    onSearchChange={setSearchTerm}
+                    searchPlaceholder="Search events..."
+                    activeFilterCount={statusFilter !== 'all' ? 1 : 0}
+                    filters={
+                        <FilterChips
+                            options={[
+                                { value: 'all', label: 'All' },
+                                { value: 'draft', label: 'Draft' },
+                                { value: 'published', label: 'Published' },
+                                { value: 'active', label: 'Active' },
+                                { value: 'completed', label: 'Completed' },
+                                { value: 'cancelled', label: 'Cancelled' },
+                                { value: 'suspended', label: 'Suspended' }
+                            ]}
+                            currentValue={statusFilter}
+                            onChange={(val) => setStatusFilter(val as OrganizerEvent['status'] | 'all')}
+                        />
+                    }
                 />
-                </TableToolbar>
             </div>
 
             {/* Bulk Actions */}

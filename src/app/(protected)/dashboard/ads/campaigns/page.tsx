@@ -274,24 +274,26 @@ export default function CampaignsPage() {
             <div className="tour-campaigns-filter">
                 <TableToolbar
                     searchPlaceholder="Search campaigns..."
-                searchValue={searchTerm}
-                onSearchChange={setSearchTerm}
-            >
-<FilterChips
-                     options={[
-                         { value: 'all', label: 'All' },
-                         { value: 'active', label: 'Active' },
-                         { value: 'pending_approval', label: 'Pending' },
-                         { value: 'revision_requested', label: 'Needs Revision' },
-                         { value: 'paused', label: 'Paused' },
-                         { value: 'draft', label: 'Draft' },
-                         { value: 'completed', label: 'Completed' },
-                         { value: 'rejected', label: 'Rejected' },
-                     ]}
-                     currentValue={statusFilter}
-                     onChange={setStatusFilter}
-                 />
-                </TableToolbar>
+                    searchValue={searchTerm}
+                    onSearchChange={setSearchTerm}
+                    activeFilterCount={statusFilter !== 'all' ? 1 : 0}
+                    filters={
+                        <FilterChips
+                            options={[
+                                { value: 'all', label: 'All' },
+                                { value: 'active', label: 'Active' },
+                                { value: 'pending_approval', label: 'Pending' },
+                                { value: 'revision_requested', label: 'Needs Revision' },
+                                { value: 'paused', label: 'Paused' },
+                                { value: 'draft', label: 'Draft' },
+                                { value: 'completed', label: 'Completed' },
+                                { value: 'rejected', label: 'Rejected' },
+                            ]}
+                            currentValue={statusFilter}
+                            onChange={setStatusFilter}
+                        />
+                    }
+                />
             </div>
 
             <div style={{ marginTop: '20px' }} className="tour-campaigns-table">
