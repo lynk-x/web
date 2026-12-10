@@ -286,10 +286,10 @@ function SettingsContent() {
                         >
                             Account
                         </TabsTrigger>
+                        <TabsTrigger value="notifications">Notifications</TabsTrigger>
                         {(permissionsLoading || can('can_manage_members')) && (
                             <TabsTrigger value="team" className={teamMissingPhone ? tabStyles.tabError : undefined}>Team Members</TabsTrigger>
                         )}
-                        <TabsTrigger value="notifications">Notifications</TabsTrigger>
                         <TabsTrigger value="danger-zone">Danger Zone</TabsTrigger>
                     </TabsList>
                 </div>

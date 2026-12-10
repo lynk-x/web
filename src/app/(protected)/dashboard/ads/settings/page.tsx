@@ -252,8 +252,8 @@ function CommercialSettingsContent() {
                 <div className={`${adminStyles.tabsHeaderRow} tour-ads-settings-tabs`}>
                     <TabsList>
                         <TabsTrigger value="account">Account</TabsTrigger>
-                        <TabsTrigger value="team" className={teamMissingPhone ? tabStyles.tabError : undefined}>Team Members</TabsTrigger>
                         <TabsTrigger value="notifications">Notifications</TabsTrigger>
+                        <TabsTrigger value="team" className={teamMissingPhone ? tabStyles.tabError : undefined}>Team Members</TabsTrigger>
                         <TabsTrigger value="danger-zone">Danger Zone</TabsTrigger>
                     </TabsList>
                 </div>

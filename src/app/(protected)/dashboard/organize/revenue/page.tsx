@@ -10,6 +10,7 @@ import PayoutInvoiceModal from '@/components/features/finance/PayoutInvoiceModal
 import ApproveRefundModal from '@/components/features/finance/ApproveRefundModal';
 import WalletManager from '@/components/features/finance/WalletManager';
 import PaymentMethodsManager from '@/components/features/members/PaymentMethodsManager';
+import Modal from '@/components/shared/Modal';
 import { useToast } from '@/components/ui/Toast';
 import { useOrganization } from '@/context/OrganizationContext';
 import { createClient } from '@/utils/supabase/client';
@@ -26,7 +27,7 @@ import { useConfirmModal } from '@/hooks/useConfirmModal';
 import { useResponsivePageSize } from '@/hooks/useResponsivePageSize';
 import type { AccountWallet, Payout } from '@/types/organize';
 
-type TabId = 'wallets' | 'payouts' | 'refunds';
+type TabId = 'payouts' | 'refunds';
 
 function RevenueContent() {
     const { showToast } = useToast();
@@ -40,12 +41,12 @@ function RevenueContent() {
     const VALID_TABS: TabId[] = ['payouts', 'refunds'];
     const initialTab = (searchParams.get('tab') as TabId) || 'payouts';
     const [activeTab, setActiveTab] = useState<TabId>(
-        VALID_TABS.includes(initialTab) ? initialTab : 'wallets'
+        VALID_TABS.includes(initialTab) ? initialTab : 'payouts'
     );
 
     const [isSummaryLoading, setIsSummaryLoading] = useState(true);
     const [wallets, setWallets] = useState<AccountWallet[]>([]);
-    const [walletStatusFilter, setWalletStatusFilter] = useState<string[]>([]);
+    const [isWalletModalOpen, setIsWalletModalOpen] = useState(false);
     const [selectedPayoutForInvoice, setSelectedPayoutForInvoice] = useState<Payout | null>(null);
     const [stats, setStats] = useState({
         payoutsCompleted: 0,
@@ -283,15 +284,23 @@ function RevenueContent() {
             <PageHeader
                 title="Revenue & Payouts"
                 subtitle="Track payouts, refund requests and transaction history."
-                actionLabel="Generate Report"
-                onActionClick={handleExport}
-                actionIcon={
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                        <polyline points="7 10 12 15 17 10" />
-                        <line x1="12" y1="15" x2="12" y2="3" />
-                    </svg>
-                }
+                primaryAction={{
+                    label: 'Wallets & Methods',
+                    onClick: () => setIsWalletModalOpen(true),
+                    mobileIcon: 'more',
+                }}
+                secondaryAction={{
+                    label: 'Generate Report',
+                    onClick: handleExport,
+                    mobileIcon: 'download',
+                    icon: (
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                            <polyline points="7 10 12 15 17 10" />
+                            <line x1="12" y1="15" x2="12" y2="3" />
+                        </svg>
+                    ),
+                }}
             />
 
             {/* Stat Cards */}
@@ -323,13 +332,25 @@ function RevenueContent() {
                 />
             </div>
 
-            {activeTab !== 'wallets' ? (
-                <TableToolbar
-                    searchValue=""
-                    onSearchChange={() => {}}
-                    searchPlaceholder={`Search ${activeTab}...`}
-                    activeFilterCount={(activeTab === 'payouts' ? (payoutStatusFilter.length > 0 ? 1 : 0) : (refundStatusFilter.length > 0 ? 1 : 0)) + (startDate || endDate ? 1 : 0)}
-                    filters={
+            <TableToolbar
+                searchValue=""
+                onSearchChange={() => {}}
+                searchPlaceholder={`Search ${activeTab}...`}
+                activeFilterCount={(activeTab === 'payouts' ? (payoutStatusFilter.length > 0 ? 1 : 0) : (refundStatusFilter.length > 0 ? 1 : 0)) + (startDate || endDate ? 1 : 0)}
+                filters={
+                    <DateRangeRow
+                        startDate={startDate}
+                        endDate={endDate}
+                        onStartDateChange={setStartDate}
+                        onEndDateChange={setEndDate}
+                        onClear={() => {
+                            setStartDate('');
+                            setEndDate('');
+                        }}
+                    />
+                }
+                mobileFilters={
+                    <>
                         <DateRangeRow
                             startDate={startDate}
                             endDate={endDate}
@@ -340,83 +361,41 @@ function RevenueContent() {
                                 setEndDate('');
                             }}
                         />
-                    }
-                    mobileFilters={
-                        <>
-                            <DateRangeRow
-                                startDate={startDate}
-                                endDate={endDate}
-                                onStartDateChange={setStartDate}
-                                onEndDateChange={setEndDate}
-                                onClear={() => {
-                                    setStartDate('');
-                                    setEndDate('');
-                                }}
+                        {activeTab === 'payouts' ? (
+                            <MultiSelectDropdown
+                                options={[
+                                    { value: 'requested', label: 'Requested' },
+                                    { value: 'processing', label: 'Processing' },
+                                    { value: 'completed', label: 'Completed' },
+                                    { value: 'failed', label: 'Failed' },
+                                    { value: 'rejected', label: 'Rejected' },
+                                ]}
+                                selectedValues={payoutStatusFilter}
+                                onChange={(vals) => { setPayoutStatusFilter(vals); setPayoutsPage(1); }}
                             />
-                            {activeTab === 'payouts' ? (
-                                <MultiSelectDropdown
-                                    options={[
-                                        { value: 'requested', label: 'Requested' },
-                                        { value: 'processing', label: 'Processing' },
-                                        { value: 'completed', label: 'Completed' },
-                                        { value: 'failed', label: 'Failed' },
-                                        { value: 'rejected', label: 'Rejected' },
-                                    ]}
-                                    selectedValues={payoutStatusFilter}
-                                    onChange={(vals) => { setPayoutStatusFilter(vals); setPayoutsPage(1); }}
-                                />
-                            ) : (
-                                <MultiSelectDropdown
-                                    options={[
-                                        { value: 'pending', label: 'Pending' },
-                                        { value: 'approved', label: 'Approved' },
-                                        { value: 'rejected', label: 'Rejected' },
-                                        { value: 'processed', label: 'Processed' },
-                                    ]}
-                                    selectedValues={refundStatusFilter}
-                                    onChange={(vals) => { setRefundStatusFilter(vals); setRefundsPage(1); }}
-                                />
-                            )}
-                        </>
-                    }
-                />
-            ) : (
-                <TableToolbar
-                    activeFilterCount={walletStatusFilter.length > 0 ? 1 : 0}
-                    mobileFilters={
-                        <MultiSelectDropdown
-                            options={[
-                                { value: 'active', label: 'Active' },
-                                { value: 'frozen', label: 'Frozen' },
-                                { value: 'restricted', label: 'Restricted' },
-                            ]}
-                            selectedValues={walletStatusFilter}
-                            onChange={setWalletStatusFilter}
-                        />
-                    }
-                />
-            )}
+                        ) : (
+                            <MultiSelectDropdown
+                                options={[
+                                    { value: 'pending', label: 'Pending' },
+                                    { value: 'approved', label: 'Approved' },
+                                    { value: 'rejected', label: 'Rejected' },
+                                    { value: 'processed', label: 'Processed' },
+                                ]}
+                                selectedValues={refundStatusFilter}
+                                onChange={(vals) => { setRefundStatusFilter(vals); setRefundsPage(1); }}
+                            />
+                        )}
+                    </>
+                }
+            />
 
             <Tabs value={activeTab} onValueChange={handleTabChange}>
                 <div className="tour-revenue-tabs" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--spacing-sm)' }}>
                     <TabsList style={{ marginBottom: 0 }}>
-                        <TabsTrigger value="wallets">Wallets</TabsTrigger>
                         <TabsTrigger value="payouts">Payouts</TabsTrigger>
                         <TabsTrigger value="refunds">Refunds</TabsTrigger>
                     </TabsList>
-                    {activeTab === 'wallets' && (
-                        <MultiSelectDropdown
-                            desktopOnly
-                            options={[
-                                { value: 'active', label: 'Active' },
-                                { value: 'frozen', label: 'Frozen' },
-                                { value: 'restricted', label: 'Restricted' },
-                            ]}
-                            selectedValues={walletStatusFilter}
-                            onChange={setWalletStatusFilter}
-                        />
-                    )}
-                    {activeTab === 'payouts' && (
+                    {activeTab === 'payouts' ? (
                         <MultiSelectDropdown
                             desktopOnly
                             options={[
@@ -429,8 +408,7 @@ function RevenueContent() {
                             selectedValues={payoutStatusFilter}
                             onChange={(vals) => { setPayoutStatusFilter(vals); setPayoutsPage(1); }}
                         />
-                    )}
-                    {activeTab === 'refunds' && (
+                    ) : (
                         <MultiSelectDropdown
                             desktopOnly
                             options={[
@@ -446,24 +424,6 @@ function RevenueContent() {
                 </div>
             </Tabs>
 
-            {activeTab === 'wallets' ? (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-lg)' }}>
-                    <WalletManager
-                        accountId={activeAccount?.id || ''}
-                        wallets={walletStatusFilter.length === 0 ? wallets : wallets.filter((w) => walletStatusFilter.includes((w.status || 'active').toLowerCase()))}
-                        isLoading={isSummaryLoading}
-                        onRefresh={fetchSummary}
-                    />
-                    <div className={styles.tableWrapper} style={{ padding: 'var(--spacing-lg)' }}>
-                        <h2 style={{ margin: '0 0 var(--spacing-md)', fontSize: '16px', fontWeight: 600 }}>Payment Methods</h2>
-                        {activeAccount ? (
-                            <PaymentMethodsManager accountId={activeAccount.id} />
-                        ) : (
-                            <div style={{ padding: '24px', textAlign: 'center', opacity: 0.5 }}>Select an organization to manage payment methods.</div>
-                        )}
-                    </div>
-                </div>
-            ) : (
             <div className={styles.tableWrapper}>
                 {activeTab === 'payouts' ? (
                     <PayoutTable
@@ -514,7 +474,30 @@ function RevenueContent() {
                     />
                 )}
             </div>
-            )}
+
+            <Modal
+                isOpen={isWalletModalOpen}
+                onClose={() => setIsWalletModalOpen(false)}
+                title="Wallets & Payment Methods"
+                size="large"
+            >
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-lg)' }}>
+                    <WalletManager
+                        accountId={activeAccount?.id || ''}
+                        wallets={wallets}
+                        isLoading={isSummaryLoading}
+                        onRefresh={fetchSummary}
+                    />
+                    <div style={{ paddingTop: 'var(--spacing-md)', borderTop: '1px solid var(--color-interface-outline)' }}>
+                        <h3 style={{ margin: '0 0 var(--spacing-md)', fontSize: '16px', fontWeight: 600 }}>Payment Methods</h3>
+                        {activeAccount ? (
+                            <PaymentMethodsManager accountId={activeAccount.id} />
+                        ) : (
+                            <div style={{ padding: '24px', textAlign: 'center', opacity: 0.5 }}>Select an organization to manage payment methods.</div>
+                        )}
+                    </div>
+                </div>
+            </Modal>
 
             <ProductTour
                 storageKey={activeAccount ? `hasSeenOrgRevenueJoyride_${activeAccount.id}` : 'hasSeenOrgRevenueJoyride_guest'}

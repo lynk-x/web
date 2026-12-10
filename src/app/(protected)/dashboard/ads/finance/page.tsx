@@ -10,8 +10,7 @@ import { useOrganization } from '@/context/OrganizationContext';
 import { createClient } from '@/utils/supabase/client';
 import { formatCurrency } from '@/utils/format';
 import { exportToCSV } from '@/utils/export';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/shared/Tabs';
-import MultiSelectDropdown from '@/components/shared/MultiSelectDropdown';
+import Modal from '@/components/shared/Modal';
 import WalletManager from '@/components/features/finance/WalletManager';
 import PaymentMethodsManager from '@/components/features/members/PaymentMethodsManager';
 import type { AccountWallet } from '@/types/organize';
@@ -31,9 +30,8 @@ export default function AdsFinancePage() {
     const { activeAccount, isLoading: isOrgLoading } = useOrganization();
     const supabase = useMemo(() => createClient(), []);
 
-    const [activeTab, setActiveTab] = useState<'wallets' | 'invoices'>('wallets');
+    const [isWalletModalOpen, setIsWalletModalOpen] = useState(false);
     const [wallets, setWallets] = useState<AccountWallet[]>([]);
-    const [walletStatusFilter, setWalletStatusFilter] = useState<string[]>([]);
     const [searchQuery, setSearchQuery] = useState('');
     const [startDate, setStartDate] = useState('');
     const [endDate, setEndDate] = useState('');
@@ -167,9 +165,17 @@ export default function AdsFinancePage() {
             <PageHeader
                 title="Finance & Spend"
                 subtitle="Track your campaign spend, manage your wallet balance and view transaction history."
-                actionLabel="Generate Report"
-                onActionClick={handleExport}
-                actionIcon={<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>}
+                primaryAction={{
+                    label: 'Wallets & Methods',
+                    onClick: () => setIsWalletModalOpen(true),
+                    mobileIcon: 'more',
+                }}
+                secondaryAction={{
+                    label: 'Generate Report',
+                    onClick: handleExport,
+                    mobileIcon: 'download',
+                    icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>,
+                }}
             />
 
             <div className={adminStyles.statsGrid}>
@@ -197,89 +203,57 @@ export default function AdsFinancePage() {
                 />
             </div>
 
-            <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'wallets' | 'invoices')}>
-                <div className={adminStyles.tabsHeaderRow}>
-                    <TabsList>
-                        <TabsTrigger value="wallets">Wallets</TabsTrigger>
-                        <TabsTrigger value="invoices">Invoices</TabsTrigger>
-                    </TabsList>
-                    {activeTab === 'wallets' && (
-                        <MultiSelectDropdown
-                            desktopOnly
-                            options={[
-                                { value: 'active', label: 'Active' },
-                                { value: 'frozen', label: 'Frozen' },
-                                { value: 'restricted', label: 'Restricted' },
-                            ]}
-                            selectedValues={walletStatusFilter}
-                            onChange={setWalletStatusFilter}
+            <div className="tour-billing-history">
+                <TableToolbar
+                    onSearchChange={setSearchQuery}
+                    searchValue={searchQuery}
+                    searchPlaceholder="Search by status, reference..."
+                    filters={
+                        <DateRangeRow
+                            startDate={startDate}
+                            endDate={endDate}
+                            onStartDateChange={setStartDate}
+                            onEndDateChange={setEndDate}
+                            onClear={() => {
+                                setStartDate('');
+                                setEndDate('');
+                            }}
                         />
-                    )}
+                    }
+                />
+                <div style={{ marginTop: '16px' }}>
+                    <InvoiceTable
+                        invoices={paginatedInvoices}
+                        currentPage={currentPage}
+                        totalPages={totalPages || 1}
+                        onPageChange={setCurrentPage}
+                    />
                 </div>
+            </div>
 
-                <TabsContent value="wallets">
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-lg)' }}>
-                        <TableToolbar
-                            activeFilterCount={walletStatusFilter.length > 0 ? 1 : 0}
-                            mobileFilters={
-                                <MultiSelectDropdown
-                                    options={[
-                                        { value: 'active', label: 'Active' },
-                                        { value: 'frozen', label: 'Frozen' },
-                                        { value: 'restricted', label: 'Restricted' },
-                                    ]}
-                                    selectedValues={walletStatusFilter}
-                                    onChange={setWalletStatusFilter}
-                                />
-                            }
-                        />
-                        <WalletManager
-                            accountId={activeAccount?.id || ''}
-                            wallets={walletStatusFilter.length === 0 ? wallets : wallets.filter((w) => walletStatusFilter.includes((w.status || 'active').toLowerCase()))}
-                            isLoading={isLoading}
-                            onRefresh={fetchBillingData}
-                        />
-                        <div className={adminStyles.pageCard}>
-                            <h2 className={adminStyles.sectionTitle}>Payment Methods</h2>
-                            {activeAccount ? (
-                                <PaymentMethodsManager accountId={activeAccount.id} />
-                            ) : (
-                                <div style={{ padding: '24px', textAlign: 'center', opacity: 0.5 }}>Select an organization to manage payment methods.</div>
-                            )}
-                        </div>
+            <Modal
+                isOpen={isWalletModalOpen}
+                onClose={() => setIsWalletModalOpen(false)}
+                title="Wallets & Payment Methods"
+                size="large"
+            >
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-lg)' }}>
+                    <WalletManager
+                        accountId={activeAccount?.id || ''}
+                        wallets={wallets}
+                        isLoading={isLoading}
+                        onRefresh={fetchBillingData}
+                    />
+                    <div style={{ paddingTop: 'var(--spacing-md)', borderTop: '1px solid var(--color-interface-outline)' }}>
+                        <h3 style={{ margin: '0 0 var(--spacing-md)', fontSize: '16px', fontWeight: 600 }}>Payment Methods</h3>
+                        {activeAccount ? (
+                            <PaymentMethodsManager accountId={activeAccount.id} />
+                        ) : (
+                            <div style={{ padding: '24px', textAlign: 'center', opacity: 0.5 }}>Select an organization to manage payment methods.</div>
+                        )}
                     </div>
-                </TabsContent>
-
-                <TabsContent value="invoices">
-                    <div className="tour-billing-history">
-                        <TableToolbar
-                            onSearchChange={setSearchQuery}
-                            searchValue={searchQuery}
-                            searchPlaceholder="Search by status, reference..."
-                            filters={
-                                <DateRangeRow
-                                    startDate={startDate}
-                                    endDate={endDate}
-                                    onStartDateChange={setStartDate}
-                                    onEndDateChange={setEndDate}
-                                    onClear={() => {
-                                        setStartDate('');
-                                        setEndDate('');
-                                    }}
-                                />
-                            }
-                        />
-                        <div style={{ marginTop: '16px' }}>
-                            <InvoiceTable
-                                invoices={paginatedInvoices}
-                                currentPage={currentPage}
-                                totalPages={totalPages || 1}
-                                onPageChange={setCurrentPage}
-                            />
-                        </div>
-                    </div>
-                </TabsContent>
-            </Tabs>
+                </div>
+            </Modal>
 
             <ProductTour
                 storageKey={activeAccount ? `hasSeenFinanceJoyride_${activeAccount.id}` : 'hasSeenFinanceJoyride_guest'}
