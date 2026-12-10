@@ -13,6 +13,11 @@
     align-items: center;
 }
 
+.sticky {
+    position: sticky;
+    z-index: 150;
+}
+
 
 .container {
     width: 100%;

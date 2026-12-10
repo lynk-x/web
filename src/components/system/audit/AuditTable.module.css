@@ -5,6 +5,12 @@
     border-radius: var(--radius-lg);
     overflow: hidden;
     margin-top: 16px;
+    max-width: 100%;
+}
+
+.tableScroll {
+    width: 100%;
+    max-width: 100%;
 }
 
 .table {
@@ -230,4 +236,109 @@
     font-size: 12px;
     white-space: pre-wrap;
     color: #a5d6ff;
+}
+
+/* ─── Tablets (640 px – 1023 px): scroll table horizontally inside container ─ */
+@media (min-width: 640px) and (max-width: 1023.98px) {
+    .tableScroll {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+}
+
+/* ─── Phones (< 640 px): stacked expandable cards matching DataTable ─────── */
+@media (max-width: 639.98px) {
+    .tableContainer {
+        background: transparent;
+        border: 0;
+        border-radius: 0;
+    }
+
+    .table,
+    .table tbody {
+        display: block;
+        width: 100%;
+    }
+
+    .table thead {
+        display: none;
+    }
+
+    .row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 10px;
+        margin-bottom: var(--spacing-sm);
+        padding: var(--spacing-md);
+        background-color: var(--color-interface-surface);
+        border: 1px solid var(--color-interface-outline);
+        border-radius: var(--radius-lg);
+    }
+
+    .row td {
+        padding: 0;
+        border: 0;
+        min-width: 0;
+    }
+
+    .expandCell {
+        order: 1;
+        width: auto;
+        flex: 0 0 auto;
+    }
+
+    .actionCell {
+        order: 2;
+        flex: 1 1 0;
+        min-width: 0;
+    }
+
+    .actionName {
+        overflow-wrap: anywhere;
+    }
+
+    .metaCell {
+        order: 3;
+        flex: 0 1 auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 8px;
+        border-radius: var(--radius-sm);
+        background: rgba(255, 255, 255, 0.04);
+        font-size: 12px;
+        max-width: 100%;
+    }
+
+    .metaCell[data-label]::before {
+        content: attr(data-label) ':';
+        flex: none;
+        font-size: 11px;
+        font-weight: 500;
+        opacity: 0.55;
+    }
+
+    .detailRow {
+        display: block;
+        margin-bottom: var(--spacing-md);
+        background-color: var(--color-interface-surface);
+        border: 1px solid var(--color-interface-outline);
+        border-radius: var(--radius-lg);
+    }
+
+    .detailRow td {
+        display: block;
+        padding: var(--spacing-md);
+        border: 0;
+    }
+
+    .diffWrapper {
+        grid-template-columns: 1fr;
+    }
+
+    .diffArrow {
+        transform: rotate(90deg);
+        height: auto;
+    }
 }

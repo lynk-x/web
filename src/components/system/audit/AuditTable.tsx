@@ -29,6 +29,7 @@ const AuditTable: React.FC<AuditTableProps> = ({
 
     return (
         <div className={styles.tableContainer}>
+            <div className={styles.tableScroll}>
             <table className={styles.table}>
                 <thead>
                     <tr>
@@ -54,10 +55,10 @@ const AuditTable: React.FC<AuditTableProps> = ({
                                         <polyline points="9 18 15 12 9 6"></polyline>
                                     </svg>
                                 </td>
-                                <td>
+                                <td className={styles.actionCell}>
                                     <div className={styles.actionName}>{log.action}</div>
                                 </td>
-                                <td>
+                                <td className={styles.metaCell} data-label="Actor">
                                     <div className={styles.actorInfo}>
                                         <div className={styles.miniAvatar}>{getInitials(log.actor.name)}</div>
                                         <div className={styles.actorDetails}>
@@ -66,13 +67,13 @@ const AuditTable: React.FC<AuditTableProps> = ({
                                         </div>
                                     </div>
                                 </td>
-                                <td>
+                                <td className={styles.metaCell} data-label="Target">
                                     <div className={styles.targetInfo}>
                                         <span className={styles.targetType}>{log.targetType}:</span>
                                         <span className={styles.targetName}>{log.target}</span>
                                     </div>
                                 </td>
-                                <td>
+                                <td className={styles.metaCell} data-label="Time">
                                     <div className={styles.timestamp}>{log.timestamp}</div>
                                 </td>
                             </tr>
@@ -125,6 +126,7 @@ const AuditTable: React.FC<AuditTableProps> = ({
                     ))}
                 </tbody>
             </table>
+            </div>
 
             {onPageChange && (
                 <Pagination

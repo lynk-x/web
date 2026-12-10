@@ -243,9 +243,9 @@ export default function ConfigTab({
         {
             header: 'Config Key',
             render: (config) => (
-                <div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <span style={{ fontWeight: 600, fontSize: '14px', fontFamily: 'monospace' }}>{config.key}</span>
+                <div style={{ minWidth: 0 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        <span style={{ fontWeight: 600, fontSize: '14px', fontFamily: 'monospace', overflowWrap: 'anywhere' }}>{config.key}</span>
                         {config.namespace && (
                             <Badge 
                                 label={config.namespace.toUpperCase()} 

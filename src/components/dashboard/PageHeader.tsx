@@ -6,6 +6,7 @@ import Button from '@/components/shared/Button';
 import Badge, { BadgeVariant } from '@/components/shared/Badge';
 import Spinner from '@/components/shared/Spinner';
 import CloseButton from '@/components/shared/CloseButton';
+import { setMobileHeaderAction } from './mobileHeaderActionStore';
 import styles from './DashboardShared.module.css';
 
 export interface HeaderAction {
@@ -142,6 +143,21 @@ export default function PageHeader({
         document.body.dataset.dockedActions = '1';
         return () => { delete document.body.dataset.dockedActions; };
     }, [isDocked]);
+
+    // Publishes the primary action to the mobile appbar (< 640px).
+    useEffect(() => {
+        setMobileHeaderAction(resolvedPrimaryAction ?? null);
+        return () => {
+            setMobileHeaderAction(null);
+        };
+    }, [
+        resolvedPrimaryAction?.label,
+        resolvedPrimaryAction?.href,
+        resolvedPrimaryAction?.disabled,
+        resolvedPrimaryAction?.isLoading,
+        resolvedPrimaryAction?.onClick,
+        resolvedPrimaryAction?.icon,
+    ]);
 
     const handleClose = () => {
         if (onClose) return onClose();

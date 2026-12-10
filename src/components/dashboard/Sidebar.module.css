@@ -277,21 +277,21 @@
     margin-top: auto;
 }
 
-/* ─── Phones & Tablets (< 1024 px): fixed icon rail, expandable to 260px ───── */
-@media (max-width: 1023.98px) {
+/* ─── Tablets (640 px – 1023 px): fixed 64px icon rail, expandable to 260px ───── */
+@media (min-width: 640px) and (max-width: 1023.98px) {
     .sidebar:not(.railExpanded) {
-        width: 56px;
+        width: 64px;
     }
 
     .sidebar:not(.railExpanded) .logoHeader {
         padding: 0;
-        height: 64px;
+        height: 80px;
     }
 
     .sidebar:not(.railExpanded) .logoIcon {
         opacity: 1;
-        width: 32px;
-        height: 32px;
+        width: 36px;
+        height: 36px;
         transform: translateX(0);
     }
 
@@ -309,28 +309,29 @@
     }
 
     .sidebar:not(.railExpanded) .nav {
-        padding: var(--spacing-sm) 6px;
+        padding: var(--spacing-md) var(--spacing-xs);
     }
 
     .sidebar:not(.railExpanded) .navItem {
         justify-content: center;
-        padding: 10px;
+        padding: 12px;
         gap: 0;
     }
 
     .sidebar:not(.railExpanded) .footerSection {
-        padding: var(--spacing-sm) 0;
+        padding: var(--spacing-md) 0;
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 10px;
+        gap: 12px;
         border-top: 1px solid rgba(255, 255, 255, 0.06);
     }
 
     .railToggleBtn {
         position: absolute;
         right: -12px;
-        top: 20px;
+        top: 50%;
+        transform: translateY(-50%);
         width: 24px;
         height: 24px;
         border-radius: 50%;
@@ -345,30 +346,14 @@
     }
 }
 
-@media (min-width: 640px) and (max-width: 1023.98px) {
-    .sidebar:not(.railExpanded) {
-        width: 64px;
+/* ─── Phones (< 640 px): slide-over 260px drawer toggled from MobileTopBar ──── */
+@media (max-width: 639.98px) {
+    .sidebar {
+        transform: translateX(-100%);
     }
 
-    .sidebar:not(.railExpanded) .logoHeader {
-        height: 80px;
-    }
-
-    .sidebar:not(.railExpanded) .logoIcon {
-        width: 36px;
-        height: 36px;
-    }
-
-    .sidebar:not(.railExpanded) .nav {
-        padding: var(--spacing-md) var(--spacing-xs);
-    }
-
-    .sidebar:not(.railExpanded) .navItem {
-        padding: 12px;
-    }
-
-    .railToggleBtn {
-        top: 28px;
+    .sidebar.mobileOpen {
+        transform: translateX(0);
     }
 }
 

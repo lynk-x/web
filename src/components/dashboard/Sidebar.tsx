@@ -13,7 +13,19 @@ import { useAuth } from '@/context/AuthContext';
 import { useOrganization } from '@/context/OrganizationContext';
 import { useAccountPermissions } from '@/hooks/useAccountPermissions';
 
-const Sidebar = () => {
+interface SidebarProps {
+    mobileOpen?: boolean;
+    onCloseMobile?: () => void;
+}
+
+/**
+ * Main dashboard sidebar.
+ *
+ * - >= 1024px: 260px fixed sidebar
+ * - 640px–1023px: 64px fixed icon rail (expandable to 260px)
+ * - < 640px: 260px slide-over drawer toggled from MobileTopBar
+ */
+const Sidebar = ({ mobileOpen = false, onCloseMobile }: SidebarProps) => {
     const pathname = usePathname();
     const { user } = useAuth();
     const { activeAccount } = useOrganization();
@@ -23,17 +35,6 @@ const Sidebar = () => {
     useEffect(() => {
         setRailExpanded(false);
     }, [pathname]);
-
-    useEffect(() => {
-        if (railExpanded) {
-            document.body.dataset.mobileDrawerOpen = 'true';
-        } else {
-            delete document.body.dataset.mobileDrawerOpen;
-        }
-        return () => {
-            delete document.body.dataset.mobileDrawerOpen;
-        };
-    }, [railExpanded]);
 
     const mode = useMemo<DashboardMode>(() => modeFromPathname(pathname), [pathname]);
 
@@ -60,15 +61,18 @@ const Sidebar = () => {
 
     return (
         <>
-            {railExpanded && (
+            {(mobileOpen || railExpanded) && (
                 <div
                     className={styles.backdrop}
-                    onClick={() => setRailExpanded(false)}
+                    onClick={() => {
+                        setRailExpanded(false);
+                        onCloseMobile?.();
+                    }}
                     role="presentation"
                 />
             )}
             <aside
-                className={`${styles.sidebar} ${railExpanded ? styles.railExpanded : ''}`}
+                className={`${styles.sidebar} ${mobileOpen ? styles.mobileOpen : ''} ${railExpanded ? styles.railExpanded : ''}`}
             >
                 {isUnverified && (
                     <div className={styles.verificationBanner}>
@@ -98,21 +102,22 @@ const Sidebar = () => {
                             priority
                         />
                     </Link>
-                    <button
-                        type="button"
-                        className={styles.railToggleBtn}
-                        onClick={() => setRailExpanded((prev) => !prev)}
-                        aria-label={railExpanded ? 'Collapse sidebar' : 'Expand sidebar'}
-                    >
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                            {railExpanded ? (
-                                <polyline points="15 18 9 12 15 6" />
-                            ) : (
-                                <polyline points="9 18 15 12 9 6" />
-                            )}
-                        </svg>
-                    </button>
                 </div>
+
+                <button
+                    type="button"
+                    className={styles.railToggleBtn}
+                    onClick={() => setRailExpanded((prev) => !prev)}
+                    aria-label={railExpanded ? 'Collapse sidebar' : 'Expand sidebar'}
+                >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        {railExpanded ? (
+                            <polyline points="15 18 9 12 15 6" />
+                        ) : (
+                            <polyline points="9 18 15 12 9 6" />
+                        )}
+                    </svg>
+                </button>
 
 
             {/* Dashboard Mode Label */}
@@ -158,7 +163,10 @@ const Sidebar = () => {
                                 key={item.href}
                                 href={item.href}
                                 title={item.name}
-                                onClick={() => setRailExpanded(false)}
+                                onClick={() => {
+                                    setRailExpanded(false);
+                                    onCloseMobile?.();
+                                }}
                                 className={`${styles.navItem} ${isActive ? styles.active : ''}`}
                             >
                                 <span className={styles.navIcon}>

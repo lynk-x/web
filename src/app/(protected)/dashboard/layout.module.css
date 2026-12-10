@@ -24,12 +24,12 @@
     }
 }
 
-/* Content column beside the fixed sidebar/rail across all screen sizes. */
+/* Content column beside the sidebar/rail. On phones (< 640px), Sidebar is an off-canvas drawer. */
 .column {
     flex: 1;
     min-width: 0;
-    margin-left: 56px;
-    max-width: calc(100vw - 56px);
+    margin-left: 0;
+    max-width: 100%;
     display: flex;
     flex-direction: column;
 }
@@ -37,7 +37,7 @@
 .mainInColumn {
     flex: 1;
     min-width: 0;
-    padding: var(--spacing-md);
+    padding: var(--spacing-md) var(--spacing-lg);
     padding-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--spacing-lg));
 }
 

@@ -21,18 +21,38 @@ interface NavbarProps {
      * Whether to hide the menu/hamburger icon.
      */
     hideMenu?: boolean;
+    /**
+     * Optional custom content rendered in the right slot instead of the cart icon.
+     */
+    rightSlot?: React.ReactNode;
+    /**
+     * Whether the menu drawer is currently open (sets aria-expanded on the menu toggle).
+     */
+    menuOpen?: boolean;
+    /**
+     * Use sticky positioning in flow instead of fixed positioning (e.g. inside dashboard MobileTopBar).
+     */
+    sticky?: boolean;
 }
 
 /**
- * Navbar component that displays the application logo, navigation links, and user profile.
- * It includes a hamburger menu for mobile devices to toggle the AppDrawer.
+ * Navbar component that displays the application logo, navigation links, and right-slot action.
+ * It includes a hamburger menu for mobile devices to toggle the navigation drawer.
  *
  * @param {NavbarProps} props - Component properties.
  */
-const Navbar: React.FC<NavbarProps> = ({ onMenuClick, hideCart = false, showBack = false, hideMenu = false }) => {
+const Navbar: React.FC<NavbarProps> = ({
+    onMenuClick,
+    hideCart = false,
+    showBack = false,
+    hideMenu = false,
+    rightSlot,
+    menuOpen,
+    sticky = false,
+}) => {
     useCart();
     return (
-        <nav className={styles.navbar}>
+        <nav className={`${styles.navbar} ${sticky ? styles.sticky : ''}`}>
             <div className={styles.container}>
                 {showBack ? (
                     <Link href="/" className={styles.backButton} aria-label="Back to home">
@@ -41,7 +61,12 @@ const Navbar: React.FC<NavbarProps> = ({ onMenuClick, hideCart = false, showBack
                         </svg>
                     </Link>
                 ) : !hideMenu ? (
-                    <button className={styles.menuIcon} onClick={onMenuClick} aria-label="Open menu">
+                    <button
+                        className={styles.menuIcon}
+                        onClick={onMenuClick}
+                        aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+                        aria-expanded={menuOpen}
+                    >
                         <svg width="32" height="32" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                             <path d="M3 12H21M3 6H21M3 18H21" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                         </svg>
@@ -58,7 +83,7 @@ const Navbar: React.FC<NavbarProps> = ({ onMenuClick, hideCart = false, showBack
                     />
                 </Link>
                 <div className={styles.profile}>
-                    {!hideCart && (
+                    {rightSlot !== undefined ? rightSlot : !hideCart && (
                         <Link href="/checkout" className={styles.profileIcon} aria-label="Shopping Cart">
                             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                                 <path d="M9 20C9 21.1046 8.10457 22 7 22C5.89543 22 5 21.1046 5 20C5 18.8954 5.89543 18 7 18C8.10457 18 9 18.8954 9 20Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
