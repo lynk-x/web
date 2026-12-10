@@ -2,30 +2,31 @@
 
 import type { HeaderAction } from './PageHeader';
 
-let currentPrimaryAction: HeaderAction | null = null;
+let currentActions: HeaderAction[] = [];
 const listeners = new Set<() => void>();
 
 function emit() {
     listeners.forEach((listener) => listener());
 }
 
-/** Publishes or clears the active page's primary header action for the mobile appbar (< 640px). */
-export function setMobileHeaderAction(action: HeaderAction | null) {
-    currentPrimaryAction = action;
+/** Publishes or clears the active page's header actions for the mobile appbar (< 640px). */
+export function setMobileHeaderActions(actions: HeaderAction[]) {
+    currentActions = actions;
     emit();
 }
 
-export function subscribeMobileHeaderAction(listener: () => void) {
+export function subscribeMobileHeaderActions(listener: () => void) {
     listeners.add(listener);
     return () => {
         listeners.delete(listener);
     };
 }
 
-export function getMobileHeaderActionSnapshot(): HeaderAction | null {
-    return currentPrimaryAction;
+export function getMobileHeaderActionsSnapshot(): HeaderAction[] {
+    return currentActions;
 }
 
-export function getMobileHeaderActionServerSnapshot(): HeaderAction | null {
-    return null;
+const EMPTY_ACTIONS: HeaderAction[] = [];
+export function getMobileHeaderActionsServerSnapshot(): HeaderAction[] {
+    return EMPTY_ACTIONS;
 }

@@ -547,11 +547,7 @@
     }
 
     .headerActions {
-        width: 100%;
-    }
-
-    .headerActions > * {
-        flex: 1;
+        display: none !important;
     }
 
     /* The close button leads the title on phones, so it reads like a back control, instead of wrapping below the

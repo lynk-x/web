@@ -63,9 +63,4 @@
     }
 }
 
-/* A page with docked actions (PageHeader dockActionsOnMobile) needs room for that 68px bar. */
-@media (max-width: 639.98px) {
-    :global(body[data-docked-actions]) .mainInColumn {
-        padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px) + var(--spacing-lg));
-    }
-}
+/* Phones (< 640px) render the primary action in MobileTopBar, so no extra docked-actions bottom padding is needed. */

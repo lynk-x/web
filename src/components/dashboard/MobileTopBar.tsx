@@ -1,13 +1,14 @@
 "use client";
 
-import { useSyncExternalStore } from 'react';
+import { useState, useEffect, useRef, useSyncExternalStore } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import Navbar from '@/components/public/nav/Navbar';
 import {
-    subscribeMobileHeaderAction,
-    getMobileHeaderActionSnapshot,
-    getMobileHeaderActionServerSnapshot,
+    subscribeMobileHeaderActions,
+    getMobileHeaderActionsSnapshot,
+    getMobileHeaderActionsServerSnapshot,
 } from './mobileHeaderActionStore';
 import type { HeaderAction } from './PageHeader';
 import styles from './MobileTopBar.module.css';
@@ -17,28 +18,23 @@ interface MobileTopBarProps {
     onToggleMenu?: () => void;
 }
 
-function getActionIcon(action: HeaderAction) {
-    if (action.icon) return action.icon;
-    const lower = action.label.toLowerCase();
-    if (lower.includes('create') || lower.includes('add') || lower.includes('new') || lower.includes('+')) {
-        return (
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <line x1="12" y1="5" x2="12" y2="19" />
-                <line x1="5" y1="12" x2="19" y2="12" />
-            </svg>
-        );
-    }
-    if (lower.includes('report') || lower.includes('export') || lower.includes('generate') || lower.includes('download')) {
-        return (
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                <polyline points="7 10 12 15 17 10" />
-                <line x1="12" y1="15" x2="12" y2="3" />
-            </svg>
-        );
-    }
+const isCreateLike = (label: string) => {
+    const lower = label.toLowerCase();
+    return lower.includes('create') || lower.includes('add') || lower.includes('new') || lower.includes('host') || lower.includes('+');
+};
+
+function PlusIcon() {
     return (
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19" />
+            <line x1="5" y1="12" x2="19" y2="12" />
+        </svg>
+    );
+}
+
+function MoreIcon() {
+    return (
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <circle cx="12" cy="12" r="1" />
             <circle cx="12" cy="5" r="1" />
             <circle cx="12" cy="19" r="1" />
@@ -46,43 +42,137 @@ function getActionIcon(action: HeaderAction) {
     );
 }
 
+function getActionIcon(action: HeaderAction) {
+    if (action.icon) return action.icon;
+    const lower = action.label.toLowerCase();
+    if (isCreateLike(action.label)) return <PlusIcon />;
+    if (lower.includes('report') || lower.includes('export') || lower.includes('generate') || lower.includes('download')) {
+        return (
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+        );
+    }
+    return <MoreIcon />;
+}
+
 /**
  * Phone appbar (< 640px) reusing the public `Navbar` (left menu icon, centered combined logo)
- * with an optional right-side primary action icon driven by `PageHeader`.
+ * with an optional right-side action icon (direct trigger for 1 action, dropdown for 2+ actions).
  */
 const MobileTopBar = ({ menuOpen = false, onToggleMenu }: MobileTopBarProps) => {
+    const pathname = usePathname();
     const { user } = useAuth();
+    const [menuDropdownOpen, setMenuDropdownOpen] = useState(false);
+    const dropdownRef = useRef<HTMLDivElement>(null);
+
     const isUnverified = user && !user.email_confirmed_at;
-    const primaryAction = useSyncExternalStore(
-        subscribeMobileHeaderAction,
-        getMobileHeaderActionSnapshot,
-        getMobileHeaderActionServerSnapshot,
+    const actions = useSyncExternalStore(
+        subscribeMobileHeaderActions,
+        getMobileHeaderActionsSnapshot,
+        getMobileHeaderActionsServerSnapshot,
     );
 
-    const rightSlot = primaryAction ? (
-        primaryAction.href && !primaryAction.onClick ? (
+    useEffect(() => {
+        setMenuDropdownOpen(false);
+    }, [pathname]);
+
+    useEffect(() => {
+        if (!menuDropdownOpen) return;
+        const handleClickOutside = (e: MouseEvent) => {
+            if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+                setMenuDropdownOpen(false);
+            }
+        };
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') setMenuDropdownOpen(false);
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        document.addEventListener('keydown', handleKeyDown);
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+            document.removeEventListener('keydown', handleKeyDown);
+        };
+    }, [menuDropdownOpen]);
+
+    let rightSlot: React.ReactNode = null;
+
+    if (actions.length === 1) {
+        const single = actions[0];
+        rightSlot = single.href && !single.onClick ? (
             <Link
-                href={primaryAction.href}
+                href={single.href}
                 className={styles.actionBtn}
-                aria-label={primaryAction.label}
-                title={primaryAction.label}
+                aria-label={single.label}
+                title={single.label}
             >
-                {getActionIcon(primaryAction)}
+                {getActionIcon(single)}
             </Link>
         ) : (
             <button
-                type={primaryAction.type || 'button'}
-                form={primaryAction.formId}
+                type={single.type || 'button'}
+                form={single.formId}
                 className={styles.actionBtn}
-                onClick={primaryAction.onClick ? (e) => primaryAction.onClick!(e) : undefined}
-                disabled={primaryAction.isLoading || primaryAction.disabled}
-                aria-label={primaryAction.label}
-                title={primaryAction.label}
+                onClick={single.onClick ? (e) => single.onClick!(e) : undefined}
+                disabled={single.isLoading || single.disabled}
+                aria-label={single.label}
+                title={single.label}
             >
-                {getActionIcon(primaryAction)}
+                {getActionIcon(single)}
             </button>
-        )
-    ) : null;
+        );
+    } else if (actions.length >= 2) {
+        const allCreateLike = actions.every((a) => isCreateLike(a.label));
+        rightSlot = (
+            <div className={styles.actionMenuWrapper} ref={dropdownRef}>
+                <button
+                    type="button"
+                    className={styles.actionBtn}
+                    onClick={() => setMenuDropdownOpen((prev) => !prev)}
+                    aria-label={allCreateLike ? 'Create actions' : 'Page actions'}
+                    aria-expanded={menuDropdownOpen}
+                >
+                    {allCreateLike ? <PlusIcon /> : <MoreIcon />}
+                </button>
+                {menuDropdownOpen && (
+                    <div className={styles.actionDropdown} role="menu">
+                        {actions.map((action, idx) =>
+                            action.href && !action.onClick ? (
+                                <Link
+                                    key={idx}
+                                    href={action.href}
+                                    className={styles.actionMenuItem}
+                                    role="menuitem"
+                                    onClick={() => setMenuDropdownOpen(false)}
+                                >
+                                    {action.icon && <span className={styles.actionMenuIcon}>{action.icon}</span>}
+                                    <span>{action.label}</span>
+                                </Link>
+                            ) : (
+                                <button
+                                    key={idx}
+                                    type={action.type || 'button'}
+                                    form={action.formId}
+                                    className={styles.actionMenuItem}
+                                    role="menuitem"
+                                    disabled={action.isLoading || action.disabled}
+                                    onClick={(e) => {
+                                        action.onClick?.(e);
+                                        setMenuDropdownOpen(false);
+                                    }}
+                                >
+                                    {action.icon && <span className={styles.actionMenuIcon}>{action.icon}</span>}
+                                    <span>{action.label}</span>
+                                </button>
+                            )
+                        )}
+                    </div>
+                )}
+            </div>
+        );
+    }
 
     return (
         <div className={styles.bar}>
@@ -93,7 +183,10 @@ const MobileTopBar = ({ menuOpen = false, onToggleMenu }: MobileTopBarProps) => 
                 sticky
                 hideCart
                 menuOpen={menuOpen}
-                onMenuClick={() => onToggleMenu?.()}
+                onMenuClick={() => {
+                    setMenuDropdownOpen(false);
+                    onToggleMenu?.();
+                }}
                 rightSlot={rightSlot}
             />
         </div>
