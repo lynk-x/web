@@ -184,7 +184,23 @@ function JobsOperationsContent() {
                 onSearchChange={setSearchTerm}
                 activeFilterCount={(activeTab === 'audit' ? (actionFilter.length > 0 ? 1 : 0) : (jobStatusFilter.length > 0 ? 1 : 0)) + (startDate || endDate ? 1 : 0)}
                 filters={
+                    <DateRangeRow 
+                        startDate={startDate}
+                        endDate={endDate}
+                        onStartDateChange={setStartDate}
+                        onEndDateChange={setEndDate}
+                        onClear={() => { setStartDate(''); setEndDate(''); }}
+                    />
+                }
+                mobileFilters={
                     <>
+                        <DateRangeRow 
+                            startDate={startDate}
+                            endDate={endDate}
+                            onStartDateChange={setStartDate}
+                            onEndDateChange={setEndDate}
+                            onClear={() => { setStartDate(''); setEndDate(''); }}
+                        />
                         {activeTab === 'audit' ? (
                             <MultiSelectDropdown
                                 label="Action"
@@ -210,13 +226,6 @@ function JobsOperationsContent() {
                                 onChange={setJobStatusFilter}
                             />
                         )}
-                        <DateRangeRow 
-                            startDate={startDate}
-                            endDate={endDate}
-                            onStartDateChange={setStartDate}
-                            onEndDateChange={setEndDate}
-                            onClear={() => { setStartDate(''); setEndDate(''); }}
-                        />
                     </>
                 }
             />
@@ -227,6 +236,33 @@ function JobsOperationsContent() {
                         <TabsTrigger value="audit">System Audit Logs</TabsTrigger>
                         <TabsTrigger value="jobs">Queue Monitoring</TabsTrigger>
                     </TabsList>
+                    {activeTab === 'audit' ? (
+                        <MultiSelectDropdown
+                            desktopOnly
+                            label="Action"
+                            allLabel="All Actions"
+                            options={actionTypes.slice(0, 6).map(type => ({
+                                value: type,
+                                label: type.replace(/_/g, ' ')
+                            }))}
+                            selectedValues={actionFilter}
+                            onChange={setActionFilter}
+                        />
+                    ) : (
+                        <MultiSelectDropdown
+                            desktopOnly
+                            label="Job Status"
+                            allLabel="All Jobs"
+                            options={[
+                                { value: 'queued', label: 'Queued' },
+                                { value: 'running', label: 'Running' },
+                                { value: 'completed', label: 'Completed' },
+                                { value: 'failed', label: 'Failed' },
+                            ]}
+                            selectedValues={jobStatusFilter}
+                            onChange={setJobStatusFilter}
+                        />
+                    )}
                 </div>
 
                 <div style={{ marginTop: '24px' }}>

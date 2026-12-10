@@ -634,6 +634,43 @@ function EventsContent() {
                 }
                 filters={
                     <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                        {activeTab === 'payouts' && !activeAccount?.country_code && (
+                            <select 
+                                className={adminStyles.select}
+                                style={{ height: '40px', width: 'fit-content', minWidth: '130px' }}
+                                value={payoutCountryFilter}
+                                onChange={(e) => setPayoutCountryFilter(e.target.value)}
+                            >
+                                <option value="all">All Regions</option>
+                                {countries.map(c => (
+                                    <option key={c.code} value={c.code}>{c.name}</option>
+                                ))}
+                            </select>
+                        )}
+                        <DateRangeRow 
+                            startDate={startDate}
+                            endDate={endDate}
+                            onStartDateChange={setStartDate}
+                            onEndDateChange={setEndDate}
+                            onClear={() => {
+                                setStartDate('');
+                                setEndDate('');
+                            }}
+                        />
+                    </div>
+                }
+                mobileFilters={
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                        <DateRangeRow 
+                            startDate={startDate}
+                            endDate={endDate}
+                            onStartDateChange={setStartDate}
+                            onEndDateChange={setEndDate}
+                            onClear={() => {
+                                setStartDate('');
+                                setEndDate('');
+                            }}
+                        />
                         {activeTab === 'events' && (
                             <MultiSelectDropdown
                                 options={[
@@ -679,16 +716,6 @@ function EventsContent() {
                                 )}
                             </>
                         )}
-                        <DateRangeRow 
-                            startDate={startDate}
-                            endDate={endDate}
-                            onStartDateChange={setStartDate}
-                            onEndDateChange={setEndDate}
-                            onClear={() => {
-                                setStartDate('');
-                                setEndDate('');
-                            }}
-                        />
                     </div>
                 }
             />
@@ -706,6 +733,38 @@ function EventsContent() {
                         <TabsTrigger value="events">Events & tickets</TabsTrigger>
                         <TabsTrigger value="payouts">Payout Queue</TabsTrigger>
                     </TabsList>
+                    {activeTab === 'events' && (
+                        <MultiSelectDropdown
+                            desktopOnly
+                            options={[
+                                { value: 'draft', label: 'Draft' },
+                                { value: 'published', label: 'Published' },
+                                { value: 'active', label: 'Active' },
+                                { value: 'rejected', label: 'Rejected' },
+                                { value: 'completed', label: 'Completed' },
+                                { value: 'cancelled', label: 'Cancelled' },
+                                { value: 'suspended', label: 'Suspended' },
+                                { value: 'deleted', label: 'Deleted' },
+                            ]}
+                            selectedValues={statusFilter === 'all' ? [] : [statusFilter]}
+                            onChange={(vals) => setStatusFilter(vals.length === 1 ? vals[0] : 'all')}
+                        />
+                    )}
+                    {activeTab === 'payouts' && (
+                        <MultiSelectDropdown
+                            desktopOnly
+                            options={[
+                                { value: 'pending', label: 'Pending' },
+                                { value: 'processing', label: 'Processing' },
+                                { value: 'completed', label: 'Completed' },
+                                { value: 'failed', label: 'Failed' },
+                                { value: 'rejected', label: 'Rejected' },
+                                { value: 'hold', label: 'On Hold' },
+                            ]}
+                            selectedValues={payoutStatusFilter === 'all' ? [] : [payoutStatusFilter]}
+                            onChange={(vals) => setPayoutStatusFilter(vals.length === 1 ? vals[0] : 'all')}
+                        />
+                    )}
                 </div>
 
                 <TabsContent value="events">

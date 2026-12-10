@@ -184,6 +184,44 @@ function AccountsContent() {
                 }
                 filters={
                     <>
+                        {activeTab === 'accounts' && (
+                            <div style={{ display: 'flex', gap: '8px' }}>
+                                <Select 
+                                    value={typeFilter}
+                                    onChange={(e) => setTypeFilter(e.target.value)}
+                                    options={[
+                                        { value: 'all', label: 'All Types' },
+                                        { value: 'organizer', label: 'Organizers' },
+                                        { value: 'advertiser', label: 'Advertisers' },
+                                        { value: 'attendee', label: 'Attendees' }
+                                    ]}
+                                />
+                            </div>
+                        )}
+                        <DateRangeRow 
+                            startDate={startDate}
+                            endDate={endDate}
+                            onStartDateChange={setStartDate}
+                            onEndDateChange={setEndDate}
+                            onClear={() => {
+                                setStartDate('');
+                                setEndDate('');
+                            }}
+                        />
+                    </>
+                }
+                mobileFilters={
+                    <>
+                        <DateRangeRow 
+                            startDate={startDate}
+                            endDate={endDate}
+                            onStartDateChange={setStartDate}
+                            onEndDateChange={setEndDate}
+                            onClear={() => {
+                                setStartDate('');
+                                setEndDate('');
+                            }}
+                        />
                         {activeTab === 'accounts' ? (
                             <>
                                 <div style={{ display: 'flex', gap: '8px' }}>
@@ -220,16 +258,6 @@ function AccountsContent() {
                                 onChange={(vals) => setKycStatusFilter(vals.length === 1 ? vals[0] : 'all')}
                             />
                         )}
-                        <DateRangeRow 
-                            startDate={startDate}
-                            endDate={endDate}
-                            onStartDateChange={setStartDate}
-                            onEndDateChange={setEndDate}
-                            onClear={() => {
-                                setStartDate('');
-                                setEndDate('');
-                            }}
-                        />
                     </>
                 }
             />
@@ -238,6 +266,33 @@ function AccountsContent() {
                 <div className={adminStyles.tabsHeaderRow}>
                     <TabsList>
                         <TabsTrigger value="accounts">Accounts & Users</TabsTrigger>
+                        <TabsTrigger value="kyc">KYC Queue</TabsTrigger>
+                    </TabsList>
+                    {activeTab === 'accounts' ? (
+                        <MultiSelectDropdown
+                            desktopOnly
+                            options={[
+                                { value: 'active', label: 'Active' },
+                                { value: 'suspended', label: 'Suspended' },
+                                { value: 'frozen', label: 'Frozen' },
+                            ]}
+                            selectedValues={statusFilter}
+                            onChange={setStatusFilter}
+                        />
+                    ) : (
+                        <MultiSelectDropdown
+                            desktopOnly
+                            options={[
+                                { value: 'pending', label: 'Pending' },
+                                { value: 'under_review', label: 'Under Review' },
+                                { value: 'approved', label: 'Approved' },
+                                { value: 'rejected', label: 'Rejected' },
+                            ]}
+                            selectedValues={kycStatusFilter === 'all' ? [] : [kycStatusFilter]}
+                            onChange={(vals) => setKycStatusFilter(vals.length === 1 ? vals[0] : 'all')}
+                        />
+                    )}
+                </div>
                         <TabsTrigger value="kyc">KYC Workspace</TabsTrigger>
                     </TabsList>
                 </div>

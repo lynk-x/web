@@ -339,7 +339,7 @@ function GlobalFinanceContent() {
                 searchValue={searchTerm}
                 onSearchChange={setSearchTerm}
                 activeFilterCount={activeTab === 'wallets' && walletStatusFilter.length > 0 ? 1 : 0}
-                filters={
+                mobileFilters={
                     activeTab === 'wallets' ? (
                         <MultiSelectDropdown
                             options={[
@@ -375,6 +375,18 @@ function GlobalFinanceContent() {
                     </TabsList>
 
                     <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+                        {activeTab === 'wallets' && (
+                            <MultiSelectDropdown
+                                desktopOnly
+                                options={[
+                                    { value: 'active', label: 'Active' },
+                                    { value: 'frozen', label: 'Frozen' },
+                                    { value: 'restricted', label: 'Restricted' },
+                                ]}
+                                selectedValues={walletStatusFilter}
+                                onChange={setWalletStatusFilter}
+                            />
+                        )}
                         {activeTab === 'fx-rates' && (
                             <button
                                 className={adminStyles.btnSecondary}

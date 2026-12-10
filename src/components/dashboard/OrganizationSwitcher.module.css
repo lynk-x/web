@@ -314,7 +314,7 @@
         height: 40px;
         padding: 0;
         margin: 0;
-        border-radius: 50%;
+        border-radius: 10px;
         font-size: 0;
     }
 
@@ -323,7 +323,6 @@
         height: 40px;
         padding: 0;
         justify-content: center;
-        border-radius: 50%;
     }
 
     :global([data-sidebar-expanded="false"]) .activeAccountInfo {
@@ -332,10 +331,8 @@
     }
 
     :global([data-sidebar-expanded="false"]) .avatar {
-        width: 38px;
-        height: 38px;
-        border-radius: 50%;
-        border: none;
+        width: 36px;
+        height: 36px;
     }
 
     :global([data-sidebar-expanded="false"]) .textContainer,

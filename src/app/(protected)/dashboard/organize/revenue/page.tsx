@@ -326,6 +326,18 @@ function RevenueContent() {
                 searchPlaceholder={`Search ${activeTab}...`}
                 activeFilterCount={(activeTab === 'payouts' ? (payoutStatusFilter.length > 0 ? 1 : 0) : (refundStatusFilter.length > 0 ? 1 : 0)) + (startDate || endDate ? 1 : 0)}
                 filters={
+                    <DateRangeRow
+                        startDate={startDate}
+                        endDate={endDate}
+                        onStartDateChange={setStartDate}
+                        onEndDateChange={setEndDate}
+                        onClear={() => {
+                            setStartDate('');
+                            setEndDate('');
+                        }}
+                    />
+                }
+                mobileFilters={
                     <>
                         <DateRangeRow
                             startDate={startDate}
@@ -371,6 +383,32 @@ function RevenueContent() {
                         <TabsTrigger value="payouts">Payouts</TabsTrigger>
                         <TabsTrigger value="refunds">Refunds</TabsTrigger>
                     </TabsList>
+                    {activeTab === 'payouts' ? (
+                        <MultiSelectDropdown
+                            desktopOnly
+                            options={[
+                                { value: 'requested', label: 'Requested' },
+                                { value: 'processing', label: 'Processing' },
+                                { value: 'completed', label: 'Completed' },
+                                { value: 'failed', label: 'Failed' },
+                                { value: 'rejected', label: 'Rejected' },
+                            ]}
+                            selectedValues={payoutStatusFilter}
+                            onChange={(vals) => { setPayoutStatusFilter(vals); setPayoutsPage(1); }}
+                        />
+                    ) : (
+                        <MultiSelectDropdown
+                            desktopOnly
+                            options={[
+                                { value: 'pending', label: 'Pending' },
+                                { value: 'approved', label: 'Approved' },
+                                { value: 'rejected', label: 'Rejected' },
+                                { value: 'processed', label: 'Processed' },
+                            ]}
+                            selectedValues={refundStatusFilter}
+                            onChange={(vals) => { setRefundStatusFilter(vals); setRefundsPage(1); }}
+                        />
+                    )}
                 </div>
             </Tabs>
 

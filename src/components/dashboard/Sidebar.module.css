@@ -330,8 +330,7 @@
     .railToggleBtn {
         position: absolute;
         right: -12px;
-        top: 50%;
-        transform: translateY(-50%);
+        bottom: 140px;
         width: 24px;
         height: 24px;
         border-radius: 50%;

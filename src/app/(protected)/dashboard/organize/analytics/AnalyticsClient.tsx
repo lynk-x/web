@@ -135,17 +135,20 @@ export default function AnalyticsClient() {
                     onSearchChange={(v) => { setSearchTerm(v); setCurrentPage(1); }}
                     activeFilterCount={(timeRange !== '30' ? 1 : 0) + (statusFilter.length > 0 ? 1 : 0)}
                     filters={
+                        <select
+                            className={adminStyles.select}
+                            value={timeRange}
+                            onChange={(e) => { setTimeRange(e.target.value); setCurrentPage(1); }}
+                            style={{ width: 'auto', minWidth: '160px' }}
+                        >
+                            <option value="7">Last 7 Days</option>
+                            <option value="30">Last 30 Days</option>
+                            <option value="90">Last 90 Days</option>
+                            <option value="365">Last Year</option>
+                        </select>
+                    }
+                    mobileFilters={
                         <>
-                            <MultiSelectDropdown
-                                multiple
-                                options={[
-                                    { value: 'active', label: 'Active' },
-                                    { value: 'past', label: 'Past' },
-                                    { value: 'draft', label: 'Draft' },
-                                ]}
-                                selectedValues={statusFilter}
-                                onChange={(vals) => { setStatusFilter(vals); setCurrentPage(1); }}
-                            />
                             <select
                                 className={adminStyles.select}
                                 value={timeRange}
@@ -157,6 +160,16 @@ export default function AnalyticsClient() {
                                 <option value="90">Last 90 Days</option>
                                 <option value="365">Last Year</option>
                             </select>
+                            <MultiSelectDropdown
+                                multiple
+                                options={[
+                                    { value: 'active', label: 'Active' },
+                                    { value: 'past', label: 'Past' },
+                                    { value: 'draft', label: 'Draft' },
+                                ]}
+                                selectedValues={statusFilter}
+                                onChange={(vals) => { setStatusFilter(vals); setCurrentPage(1); }}
+                            />
                         </>
                     }
                 />
@@ -167,6 +180,17 @@ export default function AnalyticsClient() {
                             <TabsTrigger value="summary">Performance Summary</TabsTrigger>
                             <TabsTrigger value="breakdown">Detailed Breakdown</TabsTrigger>
                         </TabsList>
+                        <MultiSelectDropdown
+                            multiple
+                            desktopOnly
+                            options={[
+                                { value: 'active', label: 'Active' },
+                                { value: 'past', label: 'Past' },
+                                { value: 'draft', label: 'Draft' },
+                            ]}
+                            selectedValues={statusFilter}
+                            onChange={(vals) => { setStatusFilter(vals); setCurrentPage(1); }}
+                        />
                     </div>
                 </Tabs>
             </div>

@@ -180,7 +180,7 @@ export default function PageHeader({
             className={styles.header}
             style={{
                 alignItems: 'center',
-                paddingBottom: hideDivider ? '0' : '24px',
+                paddingBottom: hideDivider ? '0' : undefined,
                 ...style,
             }}
         >

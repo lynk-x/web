@@ -10,6 +10,8 @@ interface TableToolbarProps {
     onSearchChange?: (value: string) => void;
     /** Filter controls (e.g. FilterChips, select dropdowns) shown inline on desktop and collapsed into a filter button on mobile. */
     filters?: React.ReactNode;
+    /** Optional override for mobile filter panel (<= 768px) when desktop places status chips in the tab row instead of the toolbar. */
+    mobileFilters?: React.ReactNode;
     /** Number of active non-default filters, shown as a badge on the mobile filter icon. */
     activeFilterCount?: number;
     children?: React.ReactNode; // Primary action buttons (e.g. + Create) or legacy inline items
@@ -26,10 +28,12 @@ const TableToolbar: React.FC<TableToolbarProps> = ({
     searchValue,
     onSearchChange,
     filters,
+    mobileFilters,
     activeFilterCount = 0,
     children,
     className = ''
 }) => {
+    const effectiveMobileFilters = mobileFilters ?? filters;
     const [filtersOpen, setFiltersOpen] = useState(false);
     const toolbarRef = useRef<HTMLDivElement>(null);
 
@@ -69,7 +73,7 @@ const TableToolbar: React.FC<TableToolbarProps> = ({
                         />
                     </div>
 
-                    {filters && (
+                    {effectiveMobileFilters && (
                         <button
                             type="button"
                             className={`${styles.mobileFilterBtn} ${filtersOpen || activeFilterCount > 0 ? styles.mobileFilterBtnActive : ''}`}
@@ -88,7 +92,7 @@ const TableToolbar: React.FC<TableToolbarProps> = ({
                 </div>
             )}
 
-            {!onSearchChange && filters && (
+            {!onSearchChange && effectiveMobileFilters && (
                 <div className={styles.mobileStandaloneFilterRow}>
                     <button
                         type="button"
@@ -107,9 +111,9 @@ const TableToolbar: React.FC<TableToolbarProps> = ({
                 </div>
             )}
 
-            {filters && filtersOpen && (
+            {effectiveMobileFilters && filtersOpen && (
                 <div className={styles.mobileFiltersPanel}>
-                    {filters}
+                    {effectiveMobileFilters}
                 </div>
             )}
 

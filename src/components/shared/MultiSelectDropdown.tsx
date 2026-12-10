@@ -19,6 +19,8 @@ interface MultiSelectDropdownProps {
     allLabel?: string;
     /** Allow selecting multiple values simultaneously (use only when filtering the full dataset). Defaults to false. */
     multiple?: boolean;
+    /** Hide on mobile (<= 768px) when rendered in a desktop tab row and duplicated inside TableToolbar mobileFilters. */
+    desktopOnly?: boolean;
 }
 
 /**
@@ -32,6 +34,7 @@ export default function MultiSelectDropdown({
     onChange,
     allLabel = 'All Statuses',
     multiple = false,
+    desktopOnly = false,
 }: MultiSelectDropdownProps) {
     const [isOpen, setIsOpen] = useState(false);
     const containerRef = useRef<HTMLDivElement>(null);
@@ -77,7 +80,10 @@ export default function MultiSelectDropdown({
                 : `${label}: ${selectedValues.length} selected`;
 
     return (
-        <div className={styles.container} ref={containerRef}>
+        <div
+            className={`${styles.container} ${desktopOnly ? styles.desktopOnly : ''}`}
+            ref={containerRef}
+        >
             {/* Tablet & Desktop (> 768px): 1-click choice chips */}
             <div className={styles.desktopChips} role="group" aria-label={label}>
                 <button

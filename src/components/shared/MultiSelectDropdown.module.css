@@ -125,6 +125,10 @@
 }
 
 @media (max-width: 768px) {
+    .desktopOnly {
+        display: none;
+    }
+
     .container {
         width: 100%;
     }
