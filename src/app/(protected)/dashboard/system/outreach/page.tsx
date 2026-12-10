@@ -9,6 +9,7 @@ import { createClient } from '@/utils/supabase/client';
 import { LegalDocument, SystemBanner, BroadcastLog, Spotlight, NotificationTemplate } from '@/types/admin';
 import { Tabs, TabsList, TabsTrigger } from '@/components/shared/Tabs';
 import PageHeader from '@/components/dashboard/PageHeader';
+import { useMobileHeaderActions } from '@/components/dashboard/mobileHeaderActionStore';
 
 // ...
 import TableToolbar from '@/components/shared/TableToolbar';
@@ -32,6 +33,27 @@ function CommunicationsContent() {
     const [activeTab, handleTabChange] = useUrlTab('tab', 'broadcast', {
         validValues: ['content', 'broadcast', 'templates', 'legal', 'banners', 'spotlights']
     }) as [OutreachTab, (value: OutreachTab) => void];
+
+    useMobileHeaderActions(
+        activeTab === 'templates'
+            ? []
+            : [{
+                label:
+                    activeTab === 'spotlights' ? 'New Spotlight'
+                    : activeTab === 'content' ? 'New Content'
+                    : activeTab === 'legal' ? 'New Version'
+                    : activeTab === 'broadcast' ? 'New Broadcast'
+                    : 'Create Banner',
+                onClick: () => {
+                    if (activeTab === 'spotlights') router.push('/dashboard/system/outreach/spotlights/create');
+                    else if (activeTab === 'content') router.push('/dashboard/system/outreach/create');
+                    else if (activeTab === 'legal') router.push('/dashboard/system/outreach/legal/new');
+                    else if (activeTab === 'broadcast') router.push('/dashboard/system/outreach/broadcast/create');
+                    else router.push('/dashboard/system/outreach/banners/create');
+                },
+            }],
+        [activeTab, router],
+    );
 
     const [contents, setContents] = useState<ContentItem[]>([]);
     const [contentTotal, setContentTotal] = useState(0);

@@ -689,3 +689,9 @@
     color: var(--color-utility-primaryText);
     opacity: 0.6;
 }
+
+@media (max-width: 639.98px) {
+    .statsGrid {
+        display: none;
+    }
+}

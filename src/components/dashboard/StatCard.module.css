@@ -58,22 +58,9 @@
 }
 
 
-/* Phones: two cards sit side by side, so the type and padding scale down to fit. */
+/* Phones: hide stat cards to keep focus on primary controls and tables. */
 @media (max-width: 639.98px) {
     .statCard {
-        padding: var(--spacing-md);
-        gap: var(--spacing-xs);
-    }
-
-    .statLabel {
-        font-size: 11px;
-    }
-
-    .statValue {
-        font-size: 22px;
-    }
-
-    .statChange {
-        font-size: 12px;
+        display: none;
     }
 }

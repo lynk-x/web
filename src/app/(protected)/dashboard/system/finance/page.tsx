@@ -18,6 +18,7 @@ import Modal from '@/components/shared/Modal';
 import FormRow from '@/components/shared/FormRow';
 import sharedStyles from '@/components/dashboard/DashboardShared.module.css';
 import PageHeader from '@/components/dashboard/PageHeader';
+import { useMobileHeaderActions } from '@/components/dashboard/mobileHeaderActionStore';
 import DataTable from '@/components/shared/DataTable';
 import Badge from '@/components/shared/Badge';
 import MultiSelectDropdown from '@/components/shared/MultiSelectDropdown';
@@ -86,6 +87,27 @@ function GlobalFinanceContent() {
     const [adjustBalanceType, setAdjustBalanceType] = useState<'cash' | 'credit' | 'escrow'>('cash');
     const [adjustAmount, setAdjustAmount] = useState('');
     const [adjustReason, setAdjustReason] = useState('');
+
+    useMobileHeaderActions(
+        activeTab === 'tax-rates'
+            ? [{
+                label: 'Add Tax Rate',
+                onClick: () => {
+                    setEditingTaxRate(null);
+                    setTaxForm({ display_name: '', country_code: 'KE', applicable_reason: 'ticket_sale', rate_percent: 0, is_inclusive: true });
+                    setIsTaxModalOpen(true);
+                },
+            }]
+            : activeTab === 'fx-rates'
+                ? [{
+                    label: isSyncingFX ? 'Syncing...' : 'Sync Live Rates',
+                    disabled: isSyncingFX,
+                    isLoading: isSyncingFX,
+                    onClick: () => { void handleSyncFX(); },
+                }]
+                : [],
+        [activeTab, isSyncingFX],
+    );
 
     const fetchData = useCallback(async () => {
         setIsLoading(true);

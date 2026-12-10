@@ -7,6 +7,7 @@ import MappingTab, { MappingTabHandle } from '@/components/system/registry/Mappi
 import DisclaimerTable, { DisclaimerTableHandle } from '@/components/system/regions/DisclaimerTable';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/shared/Tabs';
 import PageHeader from '@/components/dashboard/PageHeader';
+import { useMobileHeaderActions } from '@/components/dashboard/mobileHeaderActionStore';
 import TableToolbar from '@/components/shared/TableToolbar';
 import { useUrlTab } from '@/hooks/useUrlTab';
 
@@ -22,6 +23,19 @@ function RegistryContent() {
     const tagsRef = useRef<TagLibraryTabHandle>(null);
     const typesRef = useRef<TagLibraryTabHandle>(null);
     const logicRef = useRef<MappingTabHandle>(null);
+
+    useMobileHeaderActions(
+        activeTab === 'disclaimer'
+            ? [{ label: 'New Disclaimer', onClick: () => disclaimerRef.current?.openCreate() }]
+            : activeTab === 'tags'
+                ? [{ label: 'Add Tag', onClick: () => tagsRef.current?.openCreate() }]
+                : activeTab === 'types'
+                    ? [{ label: 'New Type', onClick: () => typesRef.current?.openCreate() }]
+                    : activeTab === 'logic'
+                        ? [{ label: 'Create Mapping', onClick: () => logicRef.current?.openCreate() }]
+                        : [],
+        [activeTab],
+    );
 
     return (
         <div className={adminStyles.container}>

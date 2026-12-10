@@ -166,4 +166,9 @@
     .searchContainer {
         min-width: 0;
     }
+
+    /* On phones, primary create/action buttons move to the top-right MobileTopBar slot. */
+    .filtersContainer {
+        display: none;
+    }
 }

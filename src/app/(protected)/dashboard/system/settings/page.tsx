@@ -16,6 +16,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/shared/Ta
 import TableToolbar from '@/components/shared/TableToolbar';
 import MultiSelectDropdown from '@/components/shared/MultiSelectDropdown';
 import PageHeader from '@/components/dashboard/PageHeader';
+import { useMobileHeaderActions } from '@/components/dashboard/mobileHeaderActionStore';
 import { useUrlTab } from '@/hooks/useUrlTab';
 
 type Tab = 'config' | 'feature-flags' | 'regions';
@@ -45,6 +46,12 @@ function SystemSettingsContent() {
             default: return null;
         }
     };
+
+    const actionLabel = getTabActionLabel();
+    useMobileHeaderActions(
+        actionLabel ? [{ label: actionLabel, onClick: () => setTriggerCreate(prev => prev + 1) }] : [],
+        [actionLabel],
+    );
 
     return (
         <div className={sharedStyles.container}>

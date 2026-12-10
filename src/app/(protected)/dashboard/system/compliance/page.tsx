@@ -18,6 +18,7 @@ import Modal from '@/components/shared/Modal';
 import FormRow, { FormHint } from '@/components/shared/FormRow';
 import sharedStyles from '@/components/dashboard/DashboardShared.module.css';
 import PageHeader from '@/components/dashboard/PageHeader';
+import { useMobileHeaderActions } from '@/components/dashboard/mobileHeaderActionStore';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/shared/Tabs';
 import { useToast } from '@/components/ui/Toast';
 import { createClient } from '@/utils/supabase/client';
@@ -107,6 +108,29 @@ function GlobalComplianceContent() {
     const [editingKycRequirement, setEditingKycRequirement] = useState<KycRequirement | null>(null);
     const [kycRequirementsForm, setKycRequirementsForm] = useState<KycRequirementsForm>(emptyKycRequirementsForm);
     const [kycRequirementsCurrentPage, setKycRequirementsCurrentPage] = useState(1);
+
+    useMobileHeaderActions(
+        activeTab === 'kyc-limits'
+            ? [{
+                label: 'Add KYC Limits',
+                onClick: () => {
+                    setEditingKycLimit(null);
+                    setKycLimitsForm(emptyKycLimitsForm);
+                    setIsKycLimitsModalOpen(true);
+                },
+            }]
+            : activeTab === 'kyc-requirements'
+                ? [{
+                    label: 'Add KYC Requirements',
+                    onClick: () => {
+                        setEditingKycRequirement(null);
+                        setKycRequirementsForm(emptyKycRequirementsForm);
+                        setIsKycRequirementsModalOpen(true);
+                    },
+                }]
+                : [],
+        [activeTab],
+    );
 
     const [kycProviders, setKycProviders] = useState<KycProvider[]>([]);
     const [kycProvidersCurrentPage, setKycProvidersCurrentPage] = useState(1);
