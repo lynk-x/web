@@ -60,7 +60,7 @@ function EventsContent() {
     // Payouts State
     const [payouts, setPayouts] = useState<Payout[]>([]);
     const [selectedPayoutIds, setSelectedPayoutIds] = useState<Set<string>>(new Set());
-    const [, setIsPayoutRejectModalOpen] = useState(false);
+    const [isPayoutRejectModalOpen, setIsPayoutRejectModalOpen] = useState(false);
     const [pendingRejectPayout, setPendingRejectPayout] = useState<Payout | null>(null);
     const [selectedPayoutForReview, setSelectedPayoutForReview] = useState<Payout | null>(null);
     const [isPayoutReviewModalOpen, setIsPayoutReviewModalOpen] = useState(false);
@@ -1001,6 +1001,41 @@ function EventsContent() {
                     }
                 }}
                 title={`Reject Event: ${pendingModerationItem?.title}`}
+            />
+
+            <RejectionModal
+                isOpen={isPayoutRejectModalOpen}
+                onClose={() => {
+                    setIsPayoutRejectModalOpen(false);
+                    setPendingRejectPayout(null);
+                }}
+                onConfirm={async (reason) => {
+                    try {
+                        if (pendingRejectPayout) {
+                            const { error } = await supabase.schema('api').rpc('reject_payout', {
+                                p_payout_id: pendingRejectPayout.id,
+                                p_reason: reason
+                            });
+                            if (error) throw error;
+                            showToast('Payout request rejected.', 'success');
+                        } else if (selectedPayoutIds.size > 0) {
+                            const { error } = await supabase.schema('api').rpc('bulk_reject_payouts', {
+                                p_payout_ids: Array.from(selectedPayoutIds),
+                                p_reason: reason
+                            });
+                            if (error) throw error;
+                            showToast(`Rejected ${selectedPayoutIds.size} payout(s).`, 'success');
+                            setSelectedPayoutIds(new Set());
+                        }
+                        setIsPayoutRejectModalOpen(false);
+                        setPendingRejectPayout(null);
+                        fetchPayouts();
+                        fetchDashboardSummary();
+                    } catch (err: unknown) {
+                        showToast(getErrorMessage(err) || 'Failed to reject payout(s).', 'error');
+                    }
+                }}
+                title={pendingRejectPayout ? `Reject Payout: ${pendingRejectPayout.reference || pendingRejectPayout.id}` : `Reject ${selectedPayoutIds.size} Payout(s)`}
             />
         </div>
     );

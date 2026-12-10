@@ -8,6 +8,7 @@ import { useDebounce } from '@/hooks/useDebounce';
 import { useConfirmModal } from '@/hooks/useConfirmModal';
 import KycVerificationTable from './KycVerificationTable';
 import KycDetailModal from './KycDetailModal';
+import RejectionModal from '@/components/shared/RejectionModal';
 import type { KycVerification } from '@/types/admin';
 import TableToolbar from '@/components/shared/TableToolbar';
 import StatusFilterChips from '@/components/shared/FilterChips';
@@ -37,6 +38,7 @@ const KYCTab: React.FC<KYCTabProps> = ({ searchTerm, onSearchChange, statusFilte
     const [selectedVerification, setSelectedVerification] = useState<KycVerification | null>(null);
     const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
     const [isBulkLoading, setIsBulkLoading] = useState(false);
+    const [rejectTargetIds, setRejectTargetIds] = useState<string[] | null>(null);
 
     const itemsPerPage = 20;
 
@@ -74,17 +76,17 @@ const KYCTab: React.FC<KYCTabProps> = ({ searchTerm, onSearchChange, statusFilte
         setSelectedIds(new Set());
     }, [statusFilter, debouncedSearch]);
 
-    const handleManageRequest = async (id: string, action: string, reason?: string) => {
+    const handleManageRequest = async (id: string, action: 'approve' | 'reject', reason?: string) => {
         try {
-            const { error } = await supabase.schema('api').rpc('admin_manage_kyc_request', {
-                p_action: action,
-                p_id: id,
-                p_params: reason ? { reason } : {}
+            const { error } = await supabase.schema('api').rpc('moderate_kyc_verification', {
+                p_verification_ids: [id],
+                p_status: action === 'approve' ? 'approved' : 'rejected',
+                p_reason: reason || null
             });
 
             if (error) throw error;
 
-            showToast(`KYC request ${action}ed successfully`, 'success');
+            showToast(`KYC request ${action === 'approve' ? 'approved' : 'rejected'} successfully`, 'success');
             fetchQueue();
             setIsDetailModalOpen(false);
             setSelectedIds(prev => {
@@ -97,23 +99,54 @@ const KYCTab: React.FC<KYCTabProps> = ({ searchTerm, onSearchChange, statusFilte
         }
     };
 
+    const handleConfirmReject = async (reason: string) => {
+        if (!rejectTargetIds || rejectTargetIds.length === 0) return;
+        const targetIds = rejectTargetIds;
+        setRejectTargetIds(null);
+        setIsBulkLoading(true);
+        try {
+            const { error } = await supabase.schema('api').rpc('moderate_kyc_verification', {
+                p_verification_ids: targetIds,
+                p_status: 'rejected',
+                p_reason: reason
+            });
+
+            if (error) throw error;
+
+            showToast(
+                targetIds.length === 1 ? 'KYC request rejected successfully' : `Bulk reject completed successfully`,
+                'success'
+            );
+            fetchQueue();
+            setIsDetailModalOpen(false);
+            setSelectedIds(prev => {
+                const next = new Set(prev);
+                targetIds.forEach(id => next.delete(id));
+                return next;
+            });
+        } catch (err: unknown) {
+            showToast(getErrorMessage(err) || 'Failed to reject KYC request(s)', 'error');
+        } finally {
+            setIsBulkLoading(false);
+        }
+    };
+
     const handleBulkAction = async (action: 'approve' | 'reject') => {
         if (selectedIds.size === 0) return;
-        
-        let reason = '';
+
         if (action === 'reject') {
-            reason = window.prompt('Enter rejection reason for all selected items:') || '';
-            if (!reason) return;
+            setRejectTargetIds(Array.from(selectedIds));
+            return;
         }
 
-        if (!await confirm(`Are you sure you want to bulk ${action} ${selectedIds.size} requests?`)) return;
+        if (!await confirm(`Are you sure you want to bulk approve ${selectedIds.size} requests?`)) return;
 
         setIsBulkLoading(true);
         try {
             const { error } = await supabase.schema('api').rpc('moderate_kyc_verification', {
                 p_verification_ids: Array.from(selectedIds),
-                p_status: action === 'approve' ? 'approved' : 'rejected',
-                p_reason: reason || null
+                p_status: 'approved',
+                p_reason: null
             });
 
             if (error) throw error;
@@ -198,10 +231,7 @@ const KYCTab: React.FC<KYCTabProps> = ({ searchTerm, onSearchChange, statusFilte
                     setIsDetailModalOpen(true);
                 }}
                 onApprove={(v) => handleManageRequest(v.id, 'approve')}
-                onReject={(v) => {
-                    const reason = window.prompt('Enter rejection reason:');
-                    if (reason) handleManageRequest(v.id, 'reject', reason);
-                }}
+                onReject={(v) => setRejectTargetIds([v.id])}
             />
 
             {selectedVerification && (
@@ -213,6 +243,13 @@ const KYCTab: React.FC<KYCTabProps> = ({ searchTerm, onSearchChange, statusFilte
                     onReject={(v, reason) => handleManageRequest(v.id, 'reject', reason)}
                 />
             )}
+
+            <RejectionModal
+                isOpen={Boolean(rejectTargetIds && rejectTargetIds.length > 0)}
+                onClose={() => setRejectTargetIds(null)}
+                onConfirm={handleConfirmReject}
+                title={rejectTargetIds && rejectTargetIds.length > 1 ? `Reject ${rejectTargetIds.length} KYC Requests` : 'Reject KYC Request'}
+            />
         </div>
     );
 };

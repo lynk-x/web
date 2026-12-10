@@ -114,7 +114,7 @@ export default function EditEventPage() {
                     endTime: formatTime(endDt),
                     isPrivate: event.is_private ?? false,
                     isPaid,
-                    currency: 'KES',
+                    currency: (event as { currency?: string }).currency || 'KES',
                     tickets: mappedTickets,
                     timezone: event.timezone || 'Etc/UTC'
                 });
@@ -193,7 +193,7 @@ export default function EditEventPage() {
                     timezone: data.timezone || 'Etc/UTC',
                     location: data.location ? { name: data.location } : null,
                     media: uploadedThumbnailUrl ? { thumbnail: uploadedThumbnailUrl } : {},
-                    currency: 'KES', // Defaulting to KES as per initial state
+                    currency: data.currency || 'KES',
                     is_private: data.isPrivate,
                     is_online: data.isOnline,
                     status: data.status || undefined

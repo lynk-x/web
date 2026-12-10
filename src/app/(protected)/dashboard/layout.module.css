@@ -6,19 +6,17 @@
     background-color: var(--color-utility-primaryBackground);
 }
 
+/* Used by the /dashboard workspace picker (no sidebar). Sidebar pages use .column + .mainInColumn. */
 .main {
     flex: 1;
-    margin-left: 260px;
-    /* Width of sidebar */
+    margin-left: 0;
     padding: var(--spacing-xxl);
-    max-width: calc(100vw - 260px);
+    max-width: 100%;
 }
 
 @media (max-width: 768px) {
     .main {
-        margin-left: 0;
         padding: var(--spacing-md);
-        max-width: 100%;
         margin-bottom: 80px;
         /* Space for mobile nav if we add one */
     }

@@ -16,15 +16,17 @@ import ConfirmationModal from '@/components/ui/ConfirmationModal';
 import Modal from '@/components/shared/Modal';
 import PageHeader from '@/components/dashboard/PageHeader';
 import MemberTable from '@/components/features/members/MemberTable';
-import PaymentMethodsManager from '@/components/features/members/PaymentMethodsManager';
 import KycStatusCard from '@/components/dashboard/KycStatusCard';
-import WalletManager from '@/components/features/finance/WalletManager';
 import CountrySelect from '@/components/shared/CountrySelect';
 import Input from '@/components/shared/Input';
 import Button from '@/components/shared/Button';
-import type { AccountWallet } from '@/types/organize';
 import Spinner from '@/components/shared/Spinner';
 import ProductTour from '@/components/dashboard/ProductTour';
+import NotificationPreferencesCard, {
+    getDefaultNotificationPreferences,
+    mergeNotificationPreferences,
+    type NotificationPreferences,
+} from '@/components/features/settings/NotificationPreferencesCard';
 
 function CommercialSettingsContent() {
     const { activeAccount, isLoading: isOrgLoading, refreshAccounts } = useOrganization();
@@ -37,8 +39,8 @@ function CommercialSettingsContent() {
     const pathname = usePathname();
 
     const initialTab = (searchParams.get('tab') as string) || 'account';
-    const [activeTab, setActiveTab] = useState<'account' | 'team' | 'billing' | 'danger-zone'>(
-        (['account', 'team', 'billing', 'danger-zone'] as string[]).includes(initialTab) ? initialTab as 'account' | 'team' | 'billing' | 'danger-zone' : 'account'
+    const [activeTab, setActiveTab] = useState<'account' | 'team' | 'notifications' | 'danger-zone'>(
+        (['account', 'team', 'notifications', 'danger-zone'] as string[]).includes(initialTab) ? initialTab as 'account' | 'team' | 'notifications' | 'danger-zone' : 'account'
     );
     const [pendingTab, setPendingTab] = useState<string | null>(null);
     const [teamMissingPhone, setTeamMissingPhone] = useState(false);
@@ -47,7 +49,6 @@ function CommercialSettingsContent() {
     const [isDeactivateModalOpen, setIsDeactivateModalOpen] = useState(false);
     const [isDeactivating, setIsDeactivating] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
-    const [wallets, setWallets] = useState<AccountWallet[]>([]);
 
     // Form state
     const [formData, setFormData] = useState({
@@ -61,6 +62,8 @@ function CommercialSettingsContent() {
         city: '',
         country: ''
     });
+    const [notifications, setNotifications] = useState<NotificationPreferences>(() => getDefaultNotificationPreferences('advertiser'));
+    const [initialNotifications, setInitialNotifications] = useState<NotificationPreferences>(() => getDefaultNotificationPreferences('advertiser'));
 
     const [initialFormData, setInitialFormData] = useState(formData);
     
@@ -88,12 +91,13 @@ function CommercialSettingsContent() {
 
     const isDirty = useMemo(() => {
         if (!activeAccount) return false;
-        return JSON.stringify(formData) !== JSON.stringify(initialFormData);
-    }, [formData, initialFormData, activeAccount]);
+        return JSON.stringify(formData) !== JSON.stringify(initialFormData) ||
+            JSON.stringify(notifications) !== JSON.stringify(initialNotifications);
+    }, [formData, initialFormData, notifications, initialNotifications, activeAccount]);
 
     useEffect(() => {
         const tab = searchParams.get('tab') as string;
-        if (tab && ['account', 'team', 'billing', 'danger-zone'].includes(tab)) {
+        if (tab && ['account', 'team', 'notifications', 'danger-zone'].includes(tab)) {
             setActiveTab(tab as typeof activeTab);
         }
     }, [searchParams]);
@@ -129,7 +133,9 @@ function CommercialSettingsContent() {
 
             setFormData(newValues);
             setInitialFormData(newValues);
-            setWallets((data.wallets || []).map((w: AccountWallet) => ({ ...w, id: w.currency })));
+            const mergedNotifs = mergeNotificationPreferences('advertiser', info.notifications);
+            setNotifications(mergedNotifs);
+            setInitialNotifications(mergedNotifs);
 
             const { data: hasCode } = await supabase.schema('api').rpc('has_recovery_code');
             setHasRecoveryCode(!!hasCode);
@@ -155,7 +161,7 @@ function CommercialSettingsContent() {
     };
 
     const confirmTabChange = (newTab: string) => {
-        setActiveTab(newTab as 'account' | 'team' | 'billing' | 'danger-zone');
+        setActiveTab(newTab as 'account' | 'team' | 'notifications' | 'danger-zone');
         const params = new URLSearchParams(searchParams.toString());
         params.set('tab', newTab);
         router.replace(`${pathname}?${params.toString()}`);
@@ -194,7 +200,8 @@ function CommercialSettingsContent() {
                         line1: formData.address_line,
                         city: formData.city,
                         country: formData.country
-                    }
+                    },
+                    notifications
                 }
             });
 
@@ -202,6 +209,7 @@ function CommercialSettingsContent() {
 
             showToast('Settings saved successfully.', 'success');
             setInitialFormData(formData);
+            setInitialNotifications(notifications);
             if (refreshAccounts) await refreshAccounts();
         } catch (error: unknown) {
             showToast(getErrorMessage(error) || 'Failed to save settings', 'error');
@@ -219,17 +227,10 @@ function CommercialSettingsContent() {
             });
             if (accountError) throw accountError;
 
-            // 2. Shred the entire user data (GDPR Compliance)
-            const { error: shredError } = await supabase.schema('api').rpc('shred_user_data');
-            if (shredError) throw shredError;
-
-            showToast('Account deactivated successfully.', 'success');
+            showToast('Advertiser account deactivated successfully.', 'success');
             setIsDeactivateModalOpen(false);
             if (refreshAccounts) await refreshAccounts();
-            
-            // Log them out and redirect home since their identity is now destroyed
-            await supabase.auth.signOut();
-            router.push('/');
+            router.push('/dashboard');
         } catch (error: unknown) {
             showToast(getErrorMessage(error) || 'Failed to deactivate account.', 'error');
         } finally {
@@ -252,7 +253,7 @@ function CommercialSettingsContent() {
                     <TabsList>
                         <TabsTrigger value="account">Account</TabsTrigger>
                         <TabsTrigger value="team" className={teamMissingPhone ? tabStyles.tabError : undefined}>Team Members</TabsTrigger>
-                        <TabsTrigger value="billing">Billing & Wallet</TabsTrigger>
+                        <TabsTrigger value="notifications">Notifications</TabsTrigger>
                         <TabsTrigger value="danger-zone">Danger Zone</TabsTrigger>
                     </TabsList>
                 </div>
@@ -310,24 +311,12 @@ function CommercialSettingsContent() {
                         </div>
                     </TabsContent>
 
-                    <TabsContent value="billing">
-                        <div className="tour-ads-settings-billing" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-                            <div className={adminStyles.pageCard}>
-                                <h2 className={adminStyles.sectionTitle}>Payment Methods</h2>
-                                {activeAccount ? (
-                                    <PaymentMethodsManager accountId={activeAccount.id} />
-                                ) : (
-                                    <div style={{ padding: '40px', textAlign: 'center', opacity: 0.5 }}>Select an organization to manage payment methods.</div>
-                                )}
-                            </div>
-
-                            <WalletManager 
-                                accountId={activeAccount?.id || ''} 
-                                wallets={wallets} 
-                                isLoading={isLoading} 
-                                onRefresh={fetchData} 
-                            />
-                        </div>
+                    <TabsContent value="notifications">
+                        <NotificationPreferencesCard
+                            mode="advertiser"
+                            preferences={notifications}
+                            onChange={setNotifications}
+                        />
                     </TabsContent>
 
                     <TabsContent value="danger-zone">

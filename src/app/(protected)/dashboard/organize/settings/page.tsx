@@ -11,8 +11,6 @@ import { sanitizeInput } from '@/utils/sanitization';
 import { useAccountPermissions } from '@/hooks/useAccountPermissions';
 import MemberTable from '@/components/features/members/MemberTable';
 import { MfaManager } from '@/components/MfaManager';
-import PaymentMethodsManager from '@/components/features/members/PaymentMethodsManager';
-import WalletManager from '@/components/features/finance/WalletManager';
 import ConfirmationModal from '@/components/ui/ConfirmationModal';
 import Modal from '@/components/shared/Modal';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/shared/Tabs';
@@ -25,7 +23,11 @@ import ProductTour from '@/components/dashboard/ProductTour';
 import CountrySelect from '@/components/shared/CountrySelect';
 import Input from '@/components/shared/Input';
 import Button from '@/components/shared/Button';
-import type { AccountWallet } from '@/types/organize';
+import NotificationPreferencesCard, {
+    getDefaultNotificationPreferences,
+    mergeNotificationPreferences,
+    type NotificationPreferences,
+} from '@/components/features/settings/NotificationPreferencesCard';
 
 function SettingsContent() {
     const { showToast } = useToast();
@@ -40,15 +42,15 @@ function SettingsContent() {
     const { status: onboardingStatus } = useOrganizerOnboarding(activeAccount?.id);
 
     const initialTab = (searchParams.get('tab') as string) || 'account';
-    const [activeTab, setActiveTab] = useState<'account' | 'team' | 'billing' | 'danger-zone'>(
-        (['account', 'team', 'billing', 'danger-zone'] as string[]).includes(initialTab) ? initialTab as 'account' | 'team' | 'billing' | 'danger-zone' : 'account'
+    const [activeTab, setActiveTab] = useState<'account' | 'team' | 'notifications' | 'danger-zone'>(
+        (['account', 'team', 'notifications', 'danger-zone'] as string[]).includes(initialTab) ? initialTab as 'account' | 'team' | 'notifications' | 'danger-zone' : 'account'
     );
     const [pendingTab, setPendingTab] = useState<string | null>(null);
     const [teamMissingPhone, setTeamMissingPhone] = useState(false);
 
     useEffect(() => {
         const tab = searchParams.get('tab') as string;
-        if (tab && ['account', 'team', 'billing', 'danger-zone'].includes(tab)) {
+        if (tab && ['account', 'team', 'notifications', 'danger-zone'].includes(tab)) {
             setActiveTab(tab as typeof activeTab);
         }
     }, [searchParams]);
@@ -56,8 +58,6 @@ function SettingsContent() {
     useEffect(() => {
         if (permissionsLoading) return;
         if (activeTab === 'team' && !can('can_manage_members')) {
-            setActiveTab('account');
-        } else if (activeTab === 'billing' && !can('can_view_finance') && !can('can_manage_billing')) {
             setActiveTab('account');
         }
     }, [activeTab, permissionsLoading, can]);
@@ -72,7 +72,7 @@ function SettingsContent() {
     };
 
     const confirmTabChange = (newTab: string) => {
-        setActiveTab(newTab as 'account' | 'team' | 'billing' | 'danger-zone');
+        setActiveTab(newTab as 'account' | 'team' | 'notifications' | 'danger-zone');
         const params = new URLSearchParams(searchParams.toString());
         params.set('tab', newTab);
         router.replace(`${pathname}?${params.toString()}`);
@@ -93,8 +93,9 @@ function SettingsContent() {
         city: '',
         country: ''
     });
-    const [wallets, setWallets] = useState<AccountWallet[]>([]);
     const [initialFormData, setInitialFormData] = useState(formData);
+    const [notifications, setNotifications] = useState<NotificationPreferences>(() => getDefaultNotificationPreferences('organizer'));
+    const [initialNotifications, setInitialNotifications] = useState<NotificationPreferences>(() => getDefaultNotificationPreferences('organizer'));
     
     const [recoveryCode, setRecoveryCode] = useState<string | null>(null);
     const [isGeneratingRecovery, setIsGeneratingRecovery] = useState(false);
@@ -150,7 +151,9 @@ function SettingsContent() {
 
             setFormData(newValues);
             setInitialFormData(newValues);
-            setWallets((settings?.wallets || []).map((w: AccountWallet) => ({ ...w, id: w.currency })));
+            const mergedNotifs = mergeNotificationPreferences('organizer', info.notifications);
+            setNotifications(mergedNotifs);
+            setInitialNotifications(mergedNotifs);
 
             const { data: hasCode } = await supabase.schema('api').rpc('has_recovery_code');
             setHasRecoveryCode(!!hasCode);
@@ -169,8 +172,9 @@ function SettingsContent() {
 
     const isDirty = useMemo(() => {
         if (!activeAccount) return false;
-        return JSON.stringify(formData) !== JSON.stringify(initialFormData);
-    }, [formData, initialFormData, activeAccount]);
+        return JSON.stringify(formData) !== JSON.stringify(initialFormData) ||
+            JSON.stringify(notifications) !== JSON.stringify(initialNotifications);
+    }, [formData, initialFormData, notifications, initialNotifications, activeAccount]);
 
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         const { name, value } = e.target;
@@ -205,7 +209,8 @@ function SettingsContent() {
                         line1: formData.address_line,
                         city: formData.city,
                         country: formData.country
-                    }
+                    },
+                    notifications
                 }
             });
 
@@ -213,6 +218,7 @@ function SettingsContent() {
 
             showToast('Settings saved successfully.', 'success');
             setInitialFormData(formData);
+            setInitialNotifications(notifications);
             if (refreshAccounts) await refreshAccounts();
         } catch (err: unknown) {
             showToast(getErrorMessage(err) || 'Failed to update settings.', 'error');
@@ -225,25 +231,16 @@ function SettingsContent() {
     const handleDeleteAccount = async () => {
         if (!activeAccount) return;
         try {
-            // 1. Deactivate the specific business account
             const { error: accountError } = await supabase
                 .schema('api')
-                .from('v1_accounts')
-                .delete()
-                .eq('id', activeAccount.id);
+                .rpc('deactivate_account', { p_account_id: activeAccount.id });
 
             if (accountError) throw accountError;
 
-            // 2. Shred the entire user data (GDPR Compliance)
-            const { error: shredError } = await supabase.schema('api').rpc('shred_user_data');
-            if (shredError) throw shredError;
-
-            showToast('Account deactivated successfully.', 'success');
+            showToast('Organizer account deactivated successfully.', 'success');
             setIsDeleteModalOpen(false);
-            
-            // Log them out and redirect home since their identity is now destroyed
-            await supabase.auth.signOut();
-            router.push('/');
+            if (refreshAccounts) await refreshAccounts();
+            router.push('/dashboard');
         } catch (err: unknown) {
             showToast(getErrorMessage(err) || 'Failed to deactivate account.', 'error');
         }
@@ -273,10 +270,10 @@ function SettingsContent() {
         <div className={adminStyles.container}>
             <PageHeader
                 title="Organizer Settings"
-                subtitle="Configure your organization profile, team members and sponsor preferences."
-                actionLabel={can('manage_settings') ? (isSaving ? "Saving..." : "Save Settings") : undefined}
-                onActionClick={can('manage_settings') ? handleSave : undefined}
-                actionIcon={can('manage_settings') ? <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline></svg> : undefined}
+                subtitle="Configure your organization profile, team members and security preferences."
+                actionLabel={(can('can_manage_settings') || can('can_manage_roles')) ? (isSaving ? "Saving..." : "Save Settings") : undefined}
+                onActionClick={(can('can_manage_settings') || can('can_manage_roles')) ? handleSave : undefined}
+                actionIcon={(can('can_manage_settings') || can('can_manage_roles')) ? <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline></svg> : undefined}
                 actionClassName="tour-settings-save"
             />
 
@@ -292,14 +289,7 @@ function SettingsContent() {
                         {(permissionsLoading || can('can_manage_members')) && (
                             <TabsTrigger value="team" className={teamMissingPhone ? tabStyles.tabError : undefined}>Team Members</TabsTrigger>
                         )}
-                        {(permissionsLoading || can('can_view_finance') || can('can_manage_billing')) && (
-                            <TabsTrigger
-                                value="billing"
-                                className={onboardingStatus && !onboardingStatus.wallet_exists ? tabStyles.tabWarning : undefined}
-                            >
-                                Billing & Wallet
-                            </TabsTrigger>
-                        )}
+                        <TabsTrigger value="notifications">Notifications</TabsTrigger>
                         <TabsTrigger value="danger-zone">Danger Zone</TabsTrigger>
                     </TabsList>
                 </div>
@@ -312,7 +302,7 @@ function SettingsContent() {
                                     <KycStatusCard accountId={activeAccount.id} />
                                 </div>
                             )}
-                            {!permissionsLoading && !can('manage_settings') && (
+                            {!permissionsLoading && !can('can_manage_settings') && !can('can_manage_roles') && (
                                 <div style={{
                                     backgroundColor: 'rgba(239, 68, 68, 0.1)',
                                     border: '1px solid rgba(239, 68, 68, 0.2)',
@@ -390,30 +380,13 @@ function SettingsContent() {
                         )}
                     </TabsContent>
 
-                    <TabsContent value="billing">
-                        {can('can_view_finance') || can('can_manage_billing') ? (
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-                                <div className={adminStyles.pageCard}>
-                                    <h2 className={adminStyles.sectionTitle}>Payment Methods</h2>
-                                    {activeAccount ? (
-                                        <PaymentMethodsManager accountId={activeAccount.id} />
-                                    ) : (
-                                        <div style={{ padding: '40px', textAlign: 'center', opacity: 0.5 }}>Select an organization to manage payment methods.</div>
-                                    )}
-                                </div>
-
-                                <WalletManager 
-                                    accountId={activeAccount?.id || ''} 
-                                    wallets={wallets} 
-                                    isLoading={isLoading} 
-                                    onRefresh={fetchData} 
-                                />
-                            </div>
-                        ) : (
-                            <div className={adminStyles.pageCard} style={{ padding: '40px', textAlign: 'center', opacity: 0.5 }}>
-                                Access Denied: You do not have permission to view billing & wallets.
-                            </div>
-                        )}
+                    <TabsContent value="notifications">
+                        <NotificationPreferencesCard
+                            mode="organizer"
+                            preferences={notifications}
+                            onChange={setNotifications}
+                            disabled={!can('can_manage_settings') && !can('can_manage_roles')}
+                        />
                     </TabsContent>
 
                     <TabsContent value="danger-zone">

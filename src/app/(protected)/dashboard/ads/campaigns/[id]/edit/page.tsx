@@ -76,6 +76,7 @@ export default function EditCampaignPage({ params }: { params: Promise<{ id: str
             let tagNames: string[] = [];
             if (tagIds.length > 0) {
                 const { data: tagsData } = await supabase
+                    .schema('api')
                     .from('v1_tags')
                     .select('slug')
                     .in('id', tagIds);

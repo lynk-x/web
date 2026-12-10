@@ -268,6 +268,7 @@ export interface AccountWallet {
     cash_balance: number;
     credit_balance: number;
     escrow_balance: number;
+    status?: 'active' | 'frozen' | 'restricted' | string;
     updated_at: string;
 }
 

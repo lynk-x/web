@@ -4,7 +4,8 @@ import { getErrorMessage } from '@/utils/error';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import DataTable, { Column } from '@/components/shared/DataTable';
 import TableToolbar from '@/components/shared/TableToolbar';
-import FilterChips from '@/components/shared/FilterChips';
+import MultiSelectDropdown from '@/components/shared/MultiSelectDropdown';
+import DateRangeRow from '@/components/shared/DateRangeRow';
 import BulkActionsBar, { BulkAction } from '@/components/shared/BulkActionsBar';
 import Modal from '@/components/shared/Modal';
 import Button from '@/components/shared/Button';
@@ -47,7 +48,21 @@ interface MemberSummary {
     last_active: string | null;
 }
 
-export default function ForumMembersTab({ forumId, startDate = '', endDate = '' }: { forumId?: string, startDate?: string, endDate?: string }) {
+export default function ForumMembersTab({
+    forumId,
+    startDate = '',
+    endDate = '',
+    onStartDateChange,
+    onEndDateChange,
+    onClearDates,
+}: {
+    forumId?: string;
+    startDate?: string;
+    endDate?: string;
+    onStartDateChange?: (val: string) => void;
+    onEndDateChange?: (val: string) => void;
+    onClearDates?: () => void;
+}) {
     const { showToast } = useToast();
     const { activeAccount } = useOrganization();
     const resolvedCountryFilter = useResolvedCountryFilter(activeAccount);
@@ -331,9 +346,56 @@ export default function ForumMembersTab({ forumId, startDate = '', endDate = '' 
 
     return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-md)' }}>
-            <TableToolbar searchPlaceholder="Search by name or username..." searchValue={searchTerm} onSearchChange={v => { setSearchTerm(v); setCurrentPage(1); }}>
-                <FilterChips options={[{ value: 'all', label: 'All' }, { value: 'premium', label: 'Premium' }, { value: 'free', label: 'Free' }]} currentValue={premiumFilter} onChange={v => { setPremiumFilter(v); setCurrentPage(1); }} />
-            </TableToolbar>
+            <TableToolbar
+                searchPlaceholder="Search by name or username..."
+                searchValue={searchTerm}
+                onSearchChange={v => { setSearchTerm(v); setCurrentPage(1); }}
+                activeFilterCount={(premiumFilter !== 'all' ? 1 : 0) + (startDate || endDate ? 1 : 0)}
+                filters={
+                    <MultiSelectDropdown
+                        label="Tier"
+                        allLabel="All Tiers"
+                        options={[
+                            { value: 'premium', label: 'Premium' },
+                            { value: 'free', label: 'Free' },
+                        ]}
+                        selectedValues={premiumFilter === 'all' ? [] : [premiumFilter]}
+                        onChange={(vals) => {
+                            setPremiumFilter(vals.length === 1 ? vals[0] : 'all');
+                            setCurrentPage(1);
+                        }}
+                    />
+                }
+                mobileFilters={
+                    <>
+                        {onStartDateChange && onEndDateChange && (
+                            <DateRangeRow
+                                startDate={startDate}
+                                endDate={endDate}
+                                onStartDateChange={onStartDateChange}
+                                onEndDateChange={onEndDateChange}
+                                onClear={onClearDates ?? (() => {
+                                    onStartDateChange('');
+                                    onEndDateChange('');
+                                })}
+                            />
+                        )}
+                        <MultiSelectDropdown
+                            label="Tier"
+                            allLabel="All Tiers"
+                            options={[
+                                { value: 'premium', label: 'Premium' },
+                                { value: 'free', label: 'Free' },
+                            ]}
+                            selectedValues={premiumFilter === 'all' ? [] : [premiumFilter]}
+                            onChange={(vals) => {
+                                setPremiumFilter(vals.length === 1 ? vals[0] : 'all');
+                                setCurrentPage(1);
+                            }}
+                        />
+                    </>
+                }
+            />
 
             <BulkActionsBar selectedCount={selectedIds.size} actions={bulkActions} onCancel={() => setSelectedIds(new Set())} itemTypeLabel="members" />
 

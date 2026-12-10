@@ -9,6 +9,12 @@ import { useToast } from '@/components/ui/Toast';
 import { useOrganization } from '@/context/OrganizationContext';
 import { createClient } from '@/utils/supabase/client';
 import { formatCurrency } from '@/utils/format';
+import { exportToCSV } from '@/utils/export';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/shared/Tabs';
+import MultiSelectDropdown from '@/components/shared/MultiSelectDropdown';
+import WalletManager from '@/components/features/finance/WalletManager';
+import PaymentMethodsManager from '@/components/features/members/PaymentMethodsManager';
+import type { AccountWallet } from '@/types/organize';
 import adminStyles from '@/components/dashboard/DashboardShared.module.css';
 import PageHeader from '@/components/dashboard/PageHeader';
 import ProductTour from '@/components/dashboard/ProductTour';
@@ -25,6 +31,9 @@ export default function AdsFinancePage() {
     const { activeAccount, isLoading: isOrgLoading } = useOrganization();
     const supabase = useMemo(() => createClient(), []);
 
+    const [activeTab, setActiveTab] = useState<'wallets' | 'invoices'>('wallets');
+    const [wallets, setWallets] = useState<AccountWallet[]>([]);
+    const [walletStatusFilter, setWalletStatusFilter] = useState<string[]>([]);
     const [searchQuery, setSearchQuery] = useState('');
     const [startDate, setStartDate] = useState('');
     const [endDate, setEndDate] = useState('');
@@ -84,6 +93,7 @@ export default function AdsFinancePage() {
             }));
 
             setAllInvoices(mapped);
+            setWallets((data.wallets || []).map((w: AccountWallet) => ({ ...w, id: w.currency })));
             setTotalCount(Number(data.transaction_count || 0));
             setRawTotalSpend(Number(data.total_spend || 0));
             setAdCredits(Number(data.total_credits || 0));
@@ -136,7 +146,20 @@ export default function AdsFinancePage() {
         : invoices;
 
     const handleExport = () => {
-        window.print();
+        if (invoices.length === 0) {
+            showToast('No invoice records to export.', 'info');
+            return;
+        }
+        exportToCSV(
+            invoices.map((inv) => ({
+                Reference: inv.reference || inv.id,
+                Date: inv.date,
+                Campaign: inv.campaign_title || '',
+                Amount: inv.amount,
+                Status: inv.status,
+            })),
+            'ads_finance_report'
+        );
     };
 
     return (
@@ -174,32 +197,89 @@ export default function AdsFinancePage() {
                 />
             </div>
 
-            <div style={{ marginTop: '32px' }} className="tour-billing-history">
-                <TableToolbar
-                    onSearchChange={setSearchQuery}
-                    searchValue={searchQuery}
-                    searchPlaceholder="Search by status, reference..."
-                >
-                    <DateRangeRow
-                        startDate={startDate}
-                        endDate={endDate}
-                        onStartDateChange={setStartDate}
-                        onEndDateChange={setEndDate}
-                        onClear={() => {
-                            setStartDate('');
-                            setEndDate('');
-                        }}
-                    />
-                </TableToolbar>
-                <div style={{ marginTop: '16px' }}>
-                    <InvoiceTable
-                        invoices={paginatedInvoices}
-                        currentPage={currentPage}
-                        totalPages={totalPages || 1}
-                        onPageChange={setCurrentPage}
-                    />
+            <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'wallets' | 'invoices')}>
+                <div className={adminStyles.tabsHeaderRow}>
+                    <TabsList>
+                        <TabsTrigger value="wallets">Wallets</TabsTrigger>
+                        <TabsTrigger value="invoices">Invoices</TabsTrigger>
+                    </TabsList>
+                    {activeTab === 'wallets' && (
+                        <MultiSelectDropdown
+                            desktopOnly
+                            options={[
+                                { value: 'active', label: 'Active' },
+                                { value: 'frozen', label: 'Frozen' },
+                                { value: 'restricted', label: 'Restricted' },
+                            ]}
+                            selectedValues={walletStatusFilter}
+                            onChange={setWalletStatusFilter}
+                        />
+                    )}
                 </div>
-            </div>
+
+                <TabsContent value="wallets">
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-lg)' }}>
+                        <TableToolbar
+                            activeFilterCount={walletStatusFilter.length > 0 ? 1 : 0}
+                            mobileFilters={
+                                <MultiSelectDropdown
+                                    options={[
+                                        { value: 'active', label: 'Active' },
+                                        { value: 'frozen', label: 'Frozen' },
+                                        { value: 'restricted', label: 'Restricted' },
+                                    ]}
+                                    selectedValues={walletStatusFilter}
+                                    onChange={setWalletStatusFilter}
+                                />
+                            }
+                        />
+                        <WalletManager
+                            accountId={activeAccount?.id || ''}
+                            wallets={walletStatusFilter.length === 0 ? wallets : wallets.filter((w) => walletStatusFilter.includes((w.status || 'active').toLowerCase()))}
+                            isLoading={isLoading}
+                            onRefresh={fetchBillingData}
+                        />
+                        <div className={adminStyles.pageCard}>
+                            <h2 className={adminStyles.sectionTitle}>Payment Methods</h2>
+                            {activeAccount ? (
+                                <PaymentMethodsManager accountId={activeAccount.id} />
+                            ) : (
+                                <div style={{ padding: '24px', textAlign: 'center', opacity: 0.5 }}>Select an organization to manage payment methods.</div>
+                            )}
+                        </div>
+                    </div>
+                </TabsContent>
+
+                <TabsContent value="invoices">
+                    <div className="tour-billing-history">
+                        <TableToolbar
+                            onSearchChange={setSearchQuery}
+                            searchValue={searchQuery}
+                            searchPlaceholder="Search by status, reference..."
+                            filters={
+                                <DateRangeRow
+                                    startDate={startDate}
+                                    endDate={endDate}
+                                    onStartDateChange={setStartDate}
+                                    onEndDateChange={setEndDate}
+                                    onClear={() => {
+                                        setStartDate('');
+                                        setEndDate('');
+                                    }}
+                                />
+                            }
+                        />
+                        <div style={{ marginTop: '16px' }}>
+                            <InvoiceTable
+                                invoices={paginatedInvoices}
+                                currentPage={currentPage}
+                                totalPages={totalPages || 1}
+                                onPageChange={setCurrentPage}
+                            />
+                        </div>
+                    </div>
+                </TabsContent>
+            </Tabs>
 
             <ProductTour
                 storageKey={activeAccount ? `hasSeenFinanceJoyride_${activeAccount.id}` : 'hasSeenFinanceJoyride_guest'}

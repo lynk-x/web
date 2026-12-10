@@ -2,8 +2,14 @@
 .dashboardPage {
     display: flex;
     flex-direction: column;
-    gap: var(--spacing-xl);
+    gap: var(--spacing-lg);
     width: 100%;
+}
+
+@media (max-width: 639.98px) {
+    .dashboardPage {
+        gap: var(--spacing-md);
+    }
 }
 
 /* Header Section */
@@ -70,7 +76,6 @@
     border-radius: var(--radius-xl);
     border: 1px solid var(--color-interface-outline);
     overflow: hidden;
-    margin-top: var(--spacing-md);
 }
 
 .currencySelect option {

@@ -304,16 +304,19 @@ function ForumsContent() {
                     onSearchChange={setSearchTerm}
                     activeFilterCount={(statusFilter !== 'all' ? 1 : 0) + (startDate || endDate ? 1 : 0)}
                     filters={
+                        <DateRangeRow
+                            startDate={startDate}
+                            endDate={endDate}
+                            onStartDateChange={setStartDate}
+                            onEndDateChange={setEndDate}
+                            onClear={() => {
+                                setStartDate('');
+                                setEndDate('');
+                            }}
+                        />
+                    }
+                    mobileFilters={
                         <>
-                            <MultiSelectDropdown
-                                options={[
-                                    { value: 'open', label: 'Open' },
-                                    { value: 'read_only', label: 'Read Only' },
-                                    { value: 'archived', label: 'Archived' },
-                                ]}
-                                selectedValues={statusFilter === 'all' ? [] : [statusFilter]}
-                                onChange={(vals) => setStatusFilter(vals.length === 1 ? vals[0] : 'all')}
-                            />
                             <DateRangeRow
                                 startDate={startDate}
                                 endDate={endDate}
@@ -323,6 +326,15 @@ function ForumsContent() {
                                     setStartDate('');
                                     setEndDate('');
                                 }}
+                            />
+                            <MultiSelectDropdown
+                                options={[
+                                    { value: 'open', label: 'Open' },
+                                    { value: 'read_only', label: 'Read Only' },
+                                    { value: 'archived', label: 'Archived' },
+                                ]}
+                                selectedValues={statusFilter === 'all' ? [] : [statusFilter]}
+                                onChange={(vals) => setStatusFilter(vals.length === 1 ? vals[0] : 'all')}
                             />
                         </>
                     }
@@ -336,17 +348,32 @@ function ForumsContent() {
                         <TabsTrigger value="members">Members</TabsTrigger>
                     </TabsList>
 
-                    {activeTab === 'members' && (
-                        <DateRangeRow
-                            startDate={memberStartDate}
-                            endDate={memberEndDate}
-                            onStartDateChange={setMemberStartDate}
-                            onEndDateChange={setMemberEndDate}
-                            onClear={() => {
-                                setMemberStartDate('');
-                                setMemberEndDate('');
-                            }}
+                    {activeTab === 'forums' && (
+                        <MultiSelectDropdown
+                            desktopOnly
+                            options={[
+                                { value: 'open', label: 'Open' },
+                                { value: 'read_only', label: 'Read Only' },
+                                { value: 'archived', label: 'Archived' },
+                            ]}
+                            selectedValues={statusFilter === 'all' ? [] : [statusFilter]}
+                            onChange={(vals) => setStatusFilter(vals.length === 1 ? vals[0] : 'all')}
                         />
+                    )}
+
+                    {activeTab === 'members' && (
+                        <div className="desktop-only">
+                            <DateRangeRow
+                                startDate={memberStartDate}
+                                endDate={memberEndDate}
+                                onStartDateChange={setMemberStartDate}
+                                onEndDateChange={setMemberEndDate}
+                                onClear={() => {
+                                    setMemberStartDate('');
+                                    setMemberEndDate('');
+                                }}
+                            />
+                        </div>
                     )}
                 </div>
 
@@ -379,7 +406,16 @@ function ForumsContent() {
                 </TabsContent>
 
                 <TabsContent value="members">
-                    <ForumMembersTab startDate={memberStartDate} endDate={memberEndDate} />
+                    <ForumMembersTab
+                        startDate={memberStartDate}
+                        endDate={memberEndDate}
+                        onStartDateChange={setMemberStartDate}
+                        onEndDateChange={setMemberEndDate}
+                        onClearDates={() => {
+                            setMemberStartDate('');
+                            setMemberEndDate('');
+                        }}
+                    />
                 </TabsContent>
             </Tabs>
             

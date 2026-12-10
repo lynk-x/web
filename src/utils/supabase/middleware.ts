@@ -92,15 +92,29 @@ export async function updateSession(request: NextRequest) {
     // Non-admin users attempting to access /dashboard/admin are redirected.
     // Full role verification happens in RLS — this just prevents the shell from rendering.
     if (user && pathname.startsWith('/dashboard/admin')) {
-        // Use the built-in RPC for a clean, server-side admin check.
-        // This avoids complex join syntax issues in the middleware.
-        const { data: isAdmin, error } = await supabase.schema('api').rpc('is_system_admin')
+        const { data: isAdmin, error } = await supabase.schema('api').rpc('is_admin')
 
         if (error) {
             console.error('[Middleware] Admin RPC check error:', error)
         }
 
         if (!isAdmin) {
+            const url = request.nextUrl.clone()
+            url.pathname = '/dashboard'
+            return NextResponse.redirect(url)
+        }
+    }
+
+    // ── System Control Plane guard ─────────────────────────────────────────
+    // Only global super_admins (country_code IS NULL) may access /dashboard/system.
+    if (user && pathname.startsWith('/dashboard/system')) {
+        const { data: isSuperAdmin, error } = await supabase.schema('api').rpc('is_super_admin')
+
+        if (error) {
+            console.error('[Middleware] Super Admin RPC check error:', error)
+        }
+
+        if (!isSuperAdmin) {
             const url = request.nextUrl.clone()
             url.pathname = '/dashboard'
             return NextResponse.redirect(url)

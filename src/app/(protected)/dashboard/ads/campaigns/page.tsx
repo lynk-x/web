@@ -15,6 +15,7 @@ import { createClient } from '@/utils/supabase/client';
 import ProductTour from '@/components/dashboard/ProductTour';
 import { useResponsivePageSize } from '@/hooks/useResponsivePageSize';
 import { usePagination } from '@/hooks/usePagination';
+import { useConfirmModal } from '@/hooks/useConfirmModal';
 import { useCreateHandoff } from '@/components/dashboard/CreateHandoffModal';
 
 /**
@@ -24,6 +25,7 @@ import { useCreateHandoff } from '@/components/dashboard/CreateHandoffModal';
 export default function CampaignsPage() {
     const createHandoff = useCreateHandoff('/dashboard/ads/campaigns/create', 'campaign');
     const { showToast } = useToast();
+    const { confirm, ConfirmDialog } = useConfirmModal();
     const { activeAccount, isLoading: isOrgLoading } = useOrganization();
     const supabase = useMemo(() => createClient(), []);
 
@@ -147,6 +149,11 @@ export default function CampaignsPage() {
 
     const handleBulkDelete = async () => {
         if (!activeAccount || selectedIds.size === 0) return;
+        const confirmed = await confirm(
+            `Are you sure you want to archive ${selectedIds.size} selected campaign(s)?`,
+            { title: 'Archive Campaigns', confirmLabel: 'Archive', variant: 'danger' }
+        );
+        if (!confirmed) return;
         showToast(`Deleting ${selectedIds.size} campaigns...`, 'info');
         try {
             const selectedCampaigns = campaigns
@@ -241,6 +248,12 @@ export default function CampaignsPage() {
         const campaign = campaigns.find(c => c.id === id);
         if (!campaign) return;
 
+        const confirmed = await confirm(
+            `Are you sure you want to archive "${title}"?`,
+            { title: 'Archive Campaign', confirmLabel: 'Archive', variant: 'danger' }
+        );
+        if (!confirmed) return;
+
         showToast(`Archiving "${title}"...`, 'info');
         try {
             const { error } = await supabase.schema('api').rpc('bulk_delete_campaigns', {
@@ -257,6 +270,7 @@ export default function CampaignsPage() {
 
     return (
         <div className={sharedStyles.container}>
+            {ConfirmDialog}
             <PageHeader
                 title="Campaigns"
                 subtitle="Track and optimize your active campaigns and sponsorships."
