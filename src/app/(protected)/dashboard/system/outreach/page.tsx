@@ -304,20 +304,6 @@ function CommunicationsContent() {
                 />
             ),
         },
-        {
-            header: 'Actions',
-            render: (s) => (
-                <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
-                    <button className={adminStyles.btnSecondary} style={{ padding: '6px 12px', fontSize: '12px' }} onClick={() => router.push(`/dashboard/system/outreach/spotlights/edit/${s.id}`)}>Edit</button>
-                    <button className={adminStyles.btnSecondary} style={{ padding: '6px 12px', fontSize: '12px' }} onClick={() => handleToggleSpotlight(s)}>
-                        {s.is_active ? 'Hide' : 'Show'}
-                    </button>
-                    <button className={adminStyles.btnSecondary} style={{ padding: '6px 12px', fontSize: '12px', color: '#ff4d4d' }} onClick={() => handleDeleteSpotlight(s.id)}>
-                        Delete
-                    </button>
-                </div>
-            ),
-        },
     ];
 
     const bannerColumns: Column<SystemBanner>[] = [
@@ -344,20 +330,6 @@ function CommunicationsContent() {
                     variant={banner.is_active ? 'success' : 'neutral'}
                     showDot={banner.is_active}
                 />
-            ),
-        },
-        {
-            header: 'Actions',
-            render: (banner) => (
-                <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
-                    <button className={adminStyles.btnSecondary} style={{ padding: '6px 12px', fontSize: '12px' }} onClick={() => router.push(`/dashboard/system/outreach/banners/edit/${banner.id}`)}>Edit</button>
-                    <button className={adminStyles.btnSecondary} style={{ padding: '6px 12px', fontSize: '12px' }} onClick={() => handleToggleBanner(banner)}>
-                        {banner.is_active ? 'Deactivate' : 'Activate'}
-                    </button>
-                    <button className={adminStyles.btnSecondary} style={{ padding: '6px 12px', fontSize: '12px', color: '#ff4d4d' }} onClick={() => handleDeleteBanner(banner.id)}>
-                        Delete
-                    </button>
-                </div>
             ),
         },
     ];
@@ -473,20 +445,6 @@ function CommunicationsContent() {
                 />
             ),
         },
-        {
-            header: 'Actions',
-            render: (tpl) => (
-                <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
-                    <button
-                        className={adminStyles.btnSecondary}
-                        style={{ padding: '6px 12px', fontSize: '12px', color: tpl.is_active ? '#ff4d4d' : undefined }}
-                        onClick={() => handleToggleTemplate(tpl)}
-                    >
-                        {tpl.is_active ? 'Deactivate' : 'Activate'}
-                    </button>
-                </div>
-            ),
-        },
     ];
 
     return (
@@ -560,14 +518,46 @@ function CommunicationsContent() {
                 {/* ─── TAB: TEMPLATES ─── */}
                 {activeTab === 'templates' && (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-xl)' }}>
-                        <DataTable<NotificationTemplate> data={templates.map(t => ({ ...t, id: t.slug }))} columns={templateColumns} emptyMessage="No notification templates found." isLoading={isLoading} />
+                        <DataTable<NotificationTemplate & { id: string }>
+                            data={templates.map(t => ({ ...t, id: t.slug }))}
+                            columns={templateColumns}
+                            emptyMessage="No notification templates found."
+                            isLoading={isLoading}
+                            getActions={(tpl) => [
+                                {
+                                    label: tpl.is_active ? 'Deactivate' : 'Activate',
+                                    variant: tpl.is_active ? 'danger' : 'default',
+                                    onClick: () => handleToggleTemplate(tpl),
+                                },
+                            ]}
+                        />
                     </div>
                 )}
 
                 {/* ─── TAB: SPOTLIGHTS ─── */}
                 {activeTab === 'spotlights' && (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-xl)' }}>
-                        <DataTable<Spotlight> data={spotlights} columns={spotlightColumns} emptyMessage="No spotlights configured yet." isLoading={isLoading} />
+                        <DataTable<Spotlight>
+                            data={spotlights}
+                            columns={spotlightColumns}
+                            emptyMessage="No spotlights configured yet."
+                            isLoading={isLoading}
+                            getActions={(s) => [
+                                {
+                                    label: 'Edit',
+                                    onClick: () => router.push(`/dashboard/system/outreach/spotlights/edit/${s.id}`),
+                                },
+                                {
+                                    label: s.is_active ? 'Hide' : 'Show',
+                                    onClick: () => handleToggleSpotlight(s),
+                                },
+                                {
+                                    label: 'Delete',
+                                    variant: 'danger',
+                                    onClick: () => handleDeleteSpotlight(s.id),
+                                },
+                            ]}
+                        />
                     </div>
                 )}
 
@@ -602,7 +592,27 @@ function CommunicationsContent() {
                             </div>
                         </div>
                     )}
-                    <DataTable<SystemBanner> data={banners} columns={bannerColumns} emptyMessage="No banners configured yet." isLoading={isLoading} />
+                    <DataTable<SystemBanner>
+                        data={banners}
+                        columns={bannerColumns}
+                        emptyMessage="No banners configured yet."
+                        isLoading={isLoading}
+                        getActions={(banner) => [
+                            {
+                                label: 'Edit',
+                                onClick: () => router.push(`/dashboard/system/outreach/banners/edit/${banner.id}`),
+                            },
+                            {
+                                label: banner.is_active ? 'Deactivate' : 'Activate',
+                                onClick: () => handleToggleBanner(banner),
+                            },
+                            {
+                                label: 'Delete',
+                                variant: 'danger',
+                                onClick: () => handleDeleteBanner(banner.id),
+                            },
+                        ]}
+                    />
                 </div>
             )}
 

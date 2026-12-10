@@ -141,8 +141,7 @@ function RevenueContent() {
             });
             if (error) throw error;
             const raw = (data as { items?: Record<string, unknown>[]; total?: number } | null);
-            const mapped = (raw?.items ?? []).filter((row) => String(row.payout_id ?? row.id ?? '')).map(buildPayoutRow);
-            const rows = payoutStatusFilter.length > 1 ? mapped.filter((r) => payoutStatusFilter.includes(r.status)) : mapped;
+            const rows = (raw?.items ?? []).filter((row) => String(row.payout_id ?? row.id ?? '')).map(buildPayoutRow);
             setPayouts(rows);
             setTotalPayouts(raw?.total ?? rows.length);
         } catch (err) {
@@ -167,8 +166,7 @@ function RevenueContent() {
             });
             if (error) throw error;
             const raw = (data as { items?: Record<string, unknown>[]; total?: number } | null);
-            const mapped = (raw?.items ?? []).filter((row) => String(row.refund_id ?? row.id ?? '')).map(buildRefundRow);
-            const rows = refundStatusFilter.length > 1 ? mapped.filter((r) => refundStatusFilter.includes(r.status)) : mapped;
+            const rows = (raw?.items ?? []).filter((row) => String(row.refund_id ?? row.id ?? '')).map(buildRefundRow);
             setRefunds(rows);
             setTotalRefunds(raw?.total ?? rows.length);
         } catch (err) {
@@ -329,6 +327,16 @@ function RevenueContent() {
                 activeFilterCount={(activeTab === 'payouts' ? (payoutStatusFilter.length > 0 ? 1 : 0) : (refundStatusFilter.length > 0 ? 1 : 0)) + (startDate || endDate ? 1 : 0)}
                 filters={
                     <>
+                        <DateRangeRow
+                            startDate={startDate}
+                            endDate={endDate}
+                            onStartDateChange={setStartDate}
+                            onEndDateChange={setEndDate}
+                            onClear={() => {
+                                setStartDate('');
+                                setEndDate('');
+                            }}
+                        />
                         {activeTab === 'payouts' ? (
                             <MultiSelectDropdown
                                 options={[
@@ -353,16 +361,6 @@ function RevenueContent() {
                                 onChange={(vals) => { setRefundStatusFilter(vals); setRefundsPage(1); }}
                             />
                         )}
-                        <DateRangeRow
-                            startDate={startDate}
-                            endDate={endDate}
-                            onStartDateChange={setStartDate}
-                            onEndDateChange={setEndDate}
-                            onClear={() => {
-                                setStartDate('');
-                                setEndDate('');
-                            }}
-                        />
                     </>
                 }
             />

@@ -83,10 +83,7 @@ export default function CampaignsPage() {
                 target_tags: c.target_tags,
                 target_regions: c.target_regions
             }));
-            const filtered = statusFilter.length > 1
-                ? formatted.filter((c) => statusFilter.includes(c.status))
-                : formatted;
-            setCampaigns(filtered);
+            setCampaigns(formatted);
             setTotalCount(data.total || 0);
         } catch (error: unknown) {
             showToast(getErrorMessage(error) || 'Failed to sync your campaigns.', 'error');

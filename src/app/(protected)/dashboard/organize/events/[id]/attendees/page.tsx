@@ -197,6 +197,7 @@ export default function EventAttendeesPage({ params }: { params: Promise<{ id: s
                 activeFilterCount={statusFilter.length > 0 ? 1 : 0}
                 filters={
                     <MultiSelectDropdown
+                        multiple
                         options={[
                             { value: 'valid', label: 'Valid' },
                             { value: 'used', label: 'Used' },

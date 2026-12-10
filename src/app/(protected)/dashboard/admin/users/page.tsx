@@ -84,8 +84,7 @@ function AccountsContent() {
 
             if (error) throw error;
 
-            const rows: AdminAccount[] = data || [];
-            setAccounts(statusFilter.length > 1 ? rows.filter((a) => statusFilter.includes(a.status)) : rows);
+            setAccounts(data || []);
             setTotalCount(data?.[0]?.total_count || 0);
         } catch (err: unknown) {
             showToast(getErrorMessage(err) || 'Failed to load accounts database.', 'error');

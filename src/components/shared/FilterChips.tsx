@@ -30,6 +30,7 @@ export default function FilterChips({
                 <button
                     key={option.value}
                     type="button"
+                    aria-pressed={currentValue === option.value}
                     className={`chip-base ${currentValue === option.value ? 'chip-active' : ''}`}
                     onClick={() => onChange(option.value)}
                 >

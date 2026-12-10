@@ -355,6 +355,10 @@
     .sidebar.mobileOpen {
         transform: translateX(0);
     }
+
+    .logoHeader {
+        display: none;
+    }
 }
 
 @media (min-width: 1024px) {

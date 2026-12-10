@@ -146,10 +146,7 @@ export default function OrganizerEventsPage() {
         }
     }, [isOrgLoading, activeAccount, fetchEvents]);
 
-    const paginatedEvents = useMemo(() => {
-        if (statusFilter.length <= 1) return events;
-        return events.filter((e) => statusFilter.includes(e.status));
-    }, [events, statusFilter]);
+    const paginatedEvents = events;
 
     // Reset to page 1 when filters change
     useEffect(() => {

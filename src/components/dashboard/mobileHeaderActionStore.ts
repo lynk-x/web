@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import type { HeaderAction } from './PageHeader';
 
 let currentActions: HeaderAction[] = [];
@@ -37,8 +37,19 @@ export function getMobileHeaderActionsServerSnapshot(): HeaderAction[] {
  * (e.g. in `TableToolbar` on System Dashboard pages).
  */
 export function useMobileHeaderActions(actions: HeaderAction[], deps: React.DependencyList) {
+    // Keep the latest action handlers in a ref so callers don't trigger stale closures
+    // when state changes without a dependency array update.
+    const latestActionsRef = useRef(actions);
+    latestActionsRef.current = actions;
+
     useEffect(() => {
-        setMobileHeaderActions(actions);
+        const wrapped = actions.map((action, idx) => ({
+            ...action,
+            onClick: action.onClick
+                ? (e: React.FormEvent) => latestActionsRef.current[idx]?.onClick?.(e)
+                : undefined,
+        }));
+        setMobileHeaderActions(wrapped);
         return () => {
             setMobileHeaderActions([]);
         };

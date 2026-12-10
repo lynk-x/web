@@ -163,6 +163,7 @@ const Sidebar = ({ mobileOpen = false, onCloseMobile }: SidebarProps) => {
                                 key={item.href}
                                 href={item.href}
                                 title={item.name}
+                                aria-label={item.name}
                                 onClick={() => {
                                     setRailExpanded(false);
                                     onCloseMobile?.();

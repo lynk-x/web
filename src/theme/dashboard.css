@@ -387,4 +387,8 @@
         padding: 0 16px !important;
         font-size: 14px !important;
     }
+
+    [class*="statsGrid"] {
+        display: none !important;
+    }
 }

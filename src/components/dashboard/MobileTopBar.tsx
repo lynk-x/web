@@ -42,18 +42,35 @@ function MoreIcon() {
     );
 }
 
+function DownloadIcon() {
+    return (
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
+        </svg>
+    );
+}
+
+function EditIcon() {
+    return (
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+        </svg>
+    );
+}
+
 function getActionIcon(action: HeaderAction) {
+    if (action.mobileIcon === 'add') return <PlusIcon />;
+    if (action.mobileIcon === 'download') return <DownloadIcon />;
+    if (action.mobileIcon === 'edit') return <EditIcon />;
+    if (action.mobileIcon === 'more') return <MoreIcon />;
     if (action.icon) return action.icon;
     const lower = action.label.toLowerCase();
     if (isCreateLike(action.label)) return <PlusIcon />;
     if (lower.includes('report') || lower.includes('export') || lower.includes('generate') || lower.includes('download')) {
-        return (
-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                <polyline points="7 10 12 15 17 10" />
-                <line x1="12" y1="15" x2="12" y2="3" />
-            </svg>
-        );
+        return <DownloadIcon />;
     }
     return <MoreIcon />;
 }

@@ -17,6 +17,8 @@ export interface HeaderAction {
     type?: 'button' | 'submit';
     formId?: string;
     icon?: React.ReactNode;
+    /** Explicit icon hint for the `< 640px` mobile appbar button, avoiding label heuristics. */
+    mobileIcon?: 'add' | 'download' | 'edit' | 'more';
     className?: string;
     href?: string;
 }

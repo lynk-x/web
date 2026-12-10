@@ -17,11 +17,13 @@ interface MultiSelectDropdownProps {
     onChange: (values: string[]) => void;
     /** Label shown when no specific values are selected. */
     allLabel?: string;
+    /** Allow selecting multiple values simultaneously (use only when filtering the full dataset). Defaults to false. */
+    multiple?: boolean;
 }
 
 /**
- * Reusable multi-select dropdown for status and category filters.
- * An empty selection represents "All", while selecting one or more options toggles them individually.
+ * Responsive status/category filter: renders 1-click choice chips on tablet/desktop (> 768px)
+ * and a compact dropdown on mobile (<= 768px).
  */
 export default function MultiSelectDropdown({
     label = 'Status',
@@ -29,6 +31,7 @@ export default function MultiSelectDropdown({
     selectedValues,
     onChange,
     allLabel = 'All Statuses',
+    multiple = false,
 }: MultiSelectDropdownProps) {
     const [isOpen, setIsOpen] = useState(false);
     const containerRef = useRef<HTMLDivElement>(null);
@@ -53,7 +56,12 @@ export default function MultiSelectDropdown({
         };
     }, [isOpen]);
 
-    const toggleValue = (value: string) => {
+    const toggleValue = (value: string, closeOnSingle = false) => {
+        if (!multiple) {
+            onChange(selectedValues.includes(value) ? [] : [value]);
+            if (closeOnSingle) setIsOpen(false);
+            return;
+        }
         if (selectedValues.includes(value)) {
             onChange(selectedValues.filter((v) => v !== value));
         } else {
@@ -70,10 +78,11 @@ export default function MultiSelectDropdown({
 
     return (
         <div className={styles.container} ref={containerRef}>
-            {/* Tablet & Desktop (> 768px): 1-click multi-select choice chips */}
+            {/* Tablet & Desktop (> 768px): 1-click choice chips */}
             <div className={styles.desktopChips} role="group" aria-label={label}>
                 <button
                     type="button"
+                    aria-pressed={selectedValues.length === 0}
                     className={`chip-base ${selectedValues.length === 0 ? 'chip-active' : ''}`}
                     onClick={() => onChange([])}
                 >
@@ -85,6 +94,7 @@ export default function MultiSelectDropdown({
                         <button
                             key={opt.value}
                             type="button"
+                            aria-pressed={checked}
                             className={`chip-base ${checked ? 'chip-active' : ''}`}
                             onClick={() => toggleValue(opt.value)}
                         >
@@ -120,13 +130,16 @@ export default function MultiSelectDropdown({
                 </button>
 
                 {isOpen && (
-                    <div className={styles.menu} role="listbox" aria-multiselectable="true">
+                    <div className={styles.menu} role="listbox" aria-multiselectable={multiple}>
                         <button
                             type="button"
                             role="option"
                             aria-selected={selectedValues.length === 0}
                             className={`${styles.option} ${selectedValues.length === 0 ? styles.optionSelected : ''}`}
-                            onClick={() => onChange([])}
+                            onClick={() => {
+                                onChange([]);
+                                if (!multiple) setIsOpen(false);
+                            }}
                         >
                             <span className={`${styles.checkbox} ${selectedValues.length === 0 ? styles.checkboxChecked : ''}`}>
                                 {selectedValues.length === 0 && (
@@ -149,7 +162,7 @@ export default function MultiSelectDropdown({
                                     role="option"
                                     aria-selected={checked}
                                     className={`${styles.option} ${checked ? styles.optionSelected : ''}`}
-                                    onClick={() => toggleValue(opt.value)}
+                                    onClick={() => toggleValue(opt.value, true)}
                                 >
                                     <span className={`${styles.checkbox} ${checked ? styles.checkboxChecked : ''}`}>
                                         {checked && (

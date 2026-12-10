@@ -94,7 +94,7 @@ function JobsOperationsContent() {
                 } : undefined,
                 details: l.details ? JSON.stringify(l.details, null, 2) : undefined
             }));
-            setLogs(actionFilter.length > 1 ? mappedLogs.filter((l) => actionFilter.includes(l.action)) : mappedLogs);
+            setLogs(mappedLogs);
 
             setTotalCount(data.total_count || 0);
 

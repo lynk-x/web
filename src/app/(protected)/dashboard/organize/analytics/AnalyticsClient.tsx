@@ -137,6 +137,7 @@ export default function AnalyticsClient() {
                     filters={
                         <>
                             <MultiSelectDropdown
+                                multiple
                                 options={[
                                     { value: 'active', label: 'Active' },
                                     { value: 'past', label: 'Past' },
