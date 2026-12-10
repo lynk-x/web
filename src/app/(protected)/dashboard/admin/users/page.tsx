@@ -266,7 +266,7 @@ function AccountsContent() {
                 <div className={adminStyles.tabsHeaderRow}>
                     <TabsList>
                         <TabsTrigger value="accounts">Accounts & Users</TabsTrigger>
-                        <TabsTrigger value="kyc">KYC Queue</TabsTrigger>
+                        <TabsTrigger value="kyc">KYC Workspace</TabsTrigger>
                     </TabsList>
                     {activeTab === 'accounts' ? (
                         <MultiSelectDropdown
@@ -292,9 +292,6 @@ function AccountsContent() {
                             onChange={(vals) => setKycStatusFilter(vals.length === 1 ? vals[0] : 'all')}
                         />
                     )}
-                </div>
-                        <TabsTrigger value="kyc">KYC Workspace</TabsTrigger>
-                    </TabsList>
                 </div>
 
                 <TabsContent value="accounts">
