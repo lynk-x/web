@@ -36,12 +36,13 @@ export default function AdminEditEventPage({ params }: { params: Promise<{ id: s
             if (!eventId) return;
 
             try {
-                // Fetch event
+                // Fetch event via api.v1_events (public.events is revoked)
                 const { data: event, error: eventError } = await supabase
-                    .from('events')
+                    .schema('api')
+                    .from('v1_events')
                     .select(`
                         id, title, description, category_id, is_online, is_private,
-                        location, coordinates, starts_at, ends_at, media,
+                        location, coordinates, start_datetime, end_datetime, media,
                         account_id, currency, created_at
                     `)
                     .eq('id', eventId)
@@ -49,9 +50,10 @@ export default function AdminEditEventPage({ params }: { params: Promise<{ id: s
 
                 if (eventError) throw eventError;
 
-                // Fetch ticket tiers separately
+                // Fetch ticket tiers separately via api.v1_ticket_tiers
                 const { data: tiers } = await supabase
-                    .from('ticket_tiers')
+                    .schema('api')
+                    .from('v1_ticket_tiers')
                     .select('id, display_name, price, capacity, description, sales_start, sales_end, max_per_order')
                     .eq('event_id', eventId);
 
@@ -73,8 +75,8 @@ export default function AdminEditEventPage({ params }: { params: Promise<{ id: s
                 }
 
                 // Parse dates
-                const startDt = new Date(event.starts_at);
-                const endDt = new Date(event.ends_at);
+                const startDt = new Date(event.start_datetime);
+                const endDt = new Date(event.end_datetime);
 
                 const formatDate = (d: Date) => d.toISOString().split('T')[0];
                 const formatTime = (d: Date) => d.toTimeString().split(' ')[0].substring(0, 5); // HH:MM
@@ -176,28 +178,42 @@ export default function AdminEditEventPage({ params }: { params: Promise<{ id: s
             const startDateTime = new Date(`${data.startDate}T${data.startTime}`).toISOString();
             const endDateTime = new Date(`${data.endDate}T${data.endTime}`).toISOString();
 
-            // 3. Update Event Record
+            // 3. Update Event & Tiers via Atomic API RPC
             const { error: eventError } = await supabase
-                .from('events')
-                .update({
-                    account_id: resolvedAccountId,
-                    title: data.title,
-                    description: data.description,
-                    category_id: data.category,
-                    is_online: data.isOnline,
-                    is_private: data.isPrivate,
-                    location: { name: data.location },
-                    coordinates: data.coordinates ? `POINT(${data.coordinates[0]} ${data.coordinates[1]})` : null,
-                    starts_at: startDateTime,
-                    ends_at: endDateTime,
-                    currency: data.currency,
-                    media: {
-                        thumbnail: uploadedThumbnailUrl || (initialData?.thumbnailUrl)
+                .schema('api')
+                .rpc('upsert_organizer_event', {
+                    p_account_id: resolvedAccountId,
+                    p_event_id: eventId,
+                    p_created_at: eventCreatedAt,
+                    p_data: {
+                        title: data.title,
+                        description: data.description,
+                        category_id: data.category || null,
+                        starts_at: startDateTime,
+                        ends_at: endDateTime,
+                        timezone: data.timezone || 'Etc/UTC',
+                        location: data.location ? { name: data.location } : null,
+                        coordinates: data.coordinates ? `POINT(${data.coordinates[0]} ${data.coordinates[1]})` : null,
+                        media: {
+                            thumbnail: uploadedThumbnailUrl || initialData?.thumbnailUrl || null,
+                        },
+                        currency: data.currency || 'KES',
+                        is_private: data.isPrivate,
+                        is_online: data.isOnline,
                     },
-                    updated_at: new Date().toISOString()
-                })
-                .eq('id', eventId)
-                .eq('created_at', eventCreatedAt);
+                    p_tiers: data.isPaid
+                        ? data.tickets.map((t) => ({
+                              id: t.id || undefined,
+                              name: t.display_name,
+                              price: parseFloat(t.price || '0'),
+                              capacity: parseInt(t.capacity || '0', 10),
+                              description: t.description || null,
+                              max_per_order: t.maxPerOrder ? parseInt(t.maxPerOrder, 10) : 5,
+                              sales_start: t.saleStart ? new Date(t.saleStart).toISOString() : eventCreatedAt,
+                              sales_end: t.saleEnd ? new Date(t.saleEnd).toISOString() : startDateTime,
+                          }))
+                        : [],
+                });
 
             if (eventError) throw eventError;
 
@@ -238,64 +254,6 @@ export default function AdminEditEventPage({ params }: { params: Promise<{ id: s
                 console.error('Failed to generate client embedding for event edit:', err);
             }
 
-            // 4. Update Tickets
-            const incomingIds = data.tickets.map(t => t.id).filter(id => id);
-
-            const { data: existingTickets } = await supabase
-                .from('ticket_tiers')
-                .select('id')
-                .eq('event_id', eventId);
-
-            const existingIds = existingTickets?.map(t => t.id) || [];
-            const idsToDelete = existingIds.filter(id => !incomingIds.includes(id));
-
-            if (idsToDelete.length > 0) {
-                    const { error: deleteError } = await supabase
-                        .from('ticket_tiers')
-                        .delete()
-                        .in('id', idsToDelete);
-
-                if (deleteError) {
-                    throw new Error("Cannot delete ticket tiers that already have sales attached to them.");
-                }
-            }
-
-            if (data.isPaid && data.tickets.length > 0) {
-                const ticketsToInsert = [];
-                
-                for (const t of data.tickets) {
-                    const ticketData = {
-                        event_id: eventId,
-                        event_created_at: eventCreatedAt,
-                        display_name: t.display_name,
-                        price: parseFloat(t.price),
-                        capacity: parseInt(t.capacity),
-                        max_per_order: t.maxPerOrder ? parseInt(t.maxPerOrder) : null,
-                        sales_start: t.saleStart ? new Date(t.saleStart).toISOString() : eventCreatedAt,
-                        sales_end: t.saleEnd ? new Date(t.saleEnd).toISOString() : startDateTime,
-                        description: t.description || null,
-                        updated_at: new Date().toISOString()
-                    };
-
-                    if (t.id) {
-                            const { error: updateError } = await supabase
-                                .from('ticket_tiers')
-                                .update(ticketData)
-                                .eq('id', t.id);
-                        if (updateError) throw updateError;
-                    } else {
-                        ticketsToInsert.push(ticketData);
-                    }
-                }
-
-                if (ticketsToInsert.length > 0) {
-                        const { error: insertError } = await supabase
-                            .from('ticket_tiers')
-                            .insert(ticketsToInsert);
-                    if (insertError) throw insertError;
-                }
-            }
-
             showToast('Event updated successfully!', 'success');
             router.push('/dashboard/admin/events');
 
@@ -333,6 +291,7 @@ export default function AdminEditEventPage({ params }: { params: Promise<{ id: s
 
             <div className={adminStyles.pageCard}>
                 <EventForm
+                    targetAccountId={accountId || eventAccountId || ''}
                     initialData={initialData}
                     isEditMode={true}
                     submitBtnText="Save Changes"
