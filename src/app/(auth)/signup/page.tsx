@@ -141,15 +141,21 @@ export default function SignupPage() {
             // Persist the standardized E.164 phone number on the profile so it
             // matches checkout and PWA phone records.
             if (data.user && normalizedPhone) {
-                await supabase
+                const { error: phoneUpdateError } = await supabase
                     .schema('api')
                     .from('v1_profiles')
                     .update({ phone_number: normalizedPhone })
                     .eq('id', data.user.id);
+                if (phoneUpdateError) throw phoneUpdateError;
             }
 
             setNotice(null);
             setOtpCode('');
+            const { data: mfaData, error: mfaError } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+            if (!mfaError && mfaData && mfaData.nextLevel === 'aal2' && mfaData.currentLevel === 'aal1') {
+                router.push(`/mfa-challenge?next=${encodeURIComponent(next || '/dashboard')}`);
+                return;
+            }
             router.push(next || '/dashboard');
         } catch (err: unknown) {
             setFormError(getErrorMessage(err) || 'Invalid or expired code. Please try again.');
@@ -276,6 +282,7 @@ export default function SignupPage() {
                         disabled={isOAuthPending}
                         aria-busy={isOAuthPending}
                         onClick={async () => {
+                            setFormError(null);
                             setIsOAuthPending(true);
                             const supabase = createClient();
                             const { error } = await supabase.auth.signInWithOAuth({
@@ -284,7 +291,10 @@ export default function SignupPage() {
                                     redirectTo: `${window.location.origin}/auth/callback${next ? `?next=${encodeURIComponent(next)}` : ''}`,
                                 },
                             });
-                            if (error) setIsOAuthPending(false);
+                            if (error) {
+                                setFormError(getErrorMessage(error) || 'Failed to start Google sign-in. Please try again.');
+                                setIsOAuthPending(false);
+                            }
                         }}
                     >
                         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">

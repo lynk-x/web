@@ -102,8 +102,7 @@ export default function ProfileSetupPage() {
     // by the middleware's `user_has_complete_profile` gate.
     useEffect(() => {
         if (!user && !profile) return;
-        const existing = userName.trim();
-        if (existing.length > 0) return;
+        if (profile?.user_name?.trim() || userName.trim().length > 0) return;
 
         let cancelled = false;
         (async () => {
@@ -119,7 +118,7 @@ export default function ProfileSetupPage() {
         })();
 
         return () => { cancelled = true; };
-    }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [user, profile]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // Debounced username check — only for premium accounts, since only they
     // can edit the field manually. Non-premium users rely on the auto-generated

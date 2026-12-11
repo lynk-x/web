@@ -153,7 +153,7 @@ export default function CommercialDashboard() {
                             </div>
                         );
                     })}
-                    <Link href="/dashboard/ads/finance" className={styles.pacingAction}>Top up wallet</Link>
+                    <Link href="/dashboard/ads/finance/wallets" className={styles.pacingAction}>Top up wallet</Link>
                 </section>
             )}
 

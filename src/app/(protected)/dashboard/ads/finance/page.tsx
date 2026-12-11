@@ -10,8 +10,6 @@ import { useOrganization } from '@/context/OrganizationContext';
 import { createClient } from '@/utils/supabase/client';
 import { formatCurrency } from '@/utils/format';
 import { exportToCSV } from '@/utils/export';
-import WalletManager from '@/components/features/finance/WalletManager';
-import type { AccountWallet } from '@/types/organize';
 import adminStyles from '@/components/dashboard/DashboardShared.module.css';
 import PageHeader from '@/components/dashboard/PageHeader';
 import ProductTour from '@/components/dashboard/ProductTour';
@@ -28,7 +26,6 @@ export default function AdsFinancePage() {
     const { activeAccount, isLoading: isOrgLoading } = useOrganization();
     const supabase = useMemo(() => createClient(), []);
 
-    const [wallets, setWallets] = useState<AccountWallet[]>([]);
     const [searchQuery, setSearchQuery] = useState('');
     const [startDate, setStartDate] = useState('');
     const [endDate, setEndDate] = useState('');
@@ -88,7 +85,6 @@ export default function AdsFinancePage() {
             }));
 
             setAllInvoices(mapped);
-            setWallets((data.wallets || []).map((w: AccountWallet) => ({ ...w, id: w.currency })));
             setTotalCount(Number(data.transaction_count || 0));
             setRawTotalSpend(Number(data.total_spend || 0));
             setAdCredits(Number(data.total_credits || 0));
@@ -163,6 +159,11 @@ export default function AdsFinancePage() {
                 title="Finance & Spend"
                 subtitle="Track your campaign spend, manage your wallet balance and view transaction history."
                 primaryAction={{
+                    label: 'Manage Wallets',
+                    href: '/dashboard/ads/finance/wallets',
+                    mobileIcon: 'more',
+                }}
+                secondaryAction={{
                     label: 'Generate Report',
                     onClick: handleExport,
                     mobileIcon: 'download',
@@ -194,14 +195,6 @@ export default function AdsFinancePage() {
                     isLoading={isLoading}
                 />
             </div>
-
-            <WalletManager
-                layout="strip"
-                accountId={activeAccount?.id || ''}
-                wallets={wallets}
-                isLoading={isLoading}
-                onRefresh={fetchBillingData}
-            />
 
             <div className="tour-billing-history">
                 <TableToolbar

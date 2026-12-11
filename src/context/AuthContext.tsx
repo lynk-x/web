@@ -103,6 +103,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
             if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION') {
                 if (newUser) {
+                    setIsLoadingProfile(true);
                     loadProfile(newUser.id, () => mounted);
                 } else {
                     setProfile(null);
@@ -115,6 +116,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                     console.error('[AuthContext] Push removal failed:', error);
                 });
             } else if (newUser) {
+                setIsLoadingProfile(true);
                 loadProfile(newUser.id, () => mounted);
             } else {
                 setProfile(null);
@@ -174,8 +176,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         };
     }, [pathname, user, loadProfile]);
 
-    /** Derived: true when the user has completed their profile setup. */
-    const isProfileComplete = Boolean(profile?.full_name?.trim());
+    /** Derived: true when the user has completed their profile setup (matches middleware user_has_complete_profile). */
+    const isProfileComplete = Boolean(
+        profile?.full_name?.trim() &&
+        profile?.user_name?.trim() &&
+        profile?.phone_number?.trim()
+    );
 
     const refreshProfile = React.useCallback(async () => {
         if (!user) return;

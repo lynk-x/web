@@ -42,6 +42,10 @@ const nextConfig: NextConfig = {
     async rewrites() {
         return [
             {
+                source: '/auth/callback',
+                destination: '/callback',
+            },
+            {
                 source: '/ads',
                 destination: '/dashboard/ads',
             },

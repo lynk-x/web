@@ -44,6 +44,19 @@ export async function GET(request: Request) {
         return NextResponse.redirect(`${origin}/login?error=${encodeURIComponent('Session could not be established. Please try again.')}`)
       }
 
+      // Ensure user_profile exists for OAuth / magic-link sign-ins before
+      // protected-route middleware checks user_has_complete_profile.
+      const { error: ensureError } = await supabase.schema('api').rpc('ensure_own_profile')
+      if (ensureError) {
+        console.error('[Auth Callback] ensure_own_profile error:', ensureError)
+      }
+
+      const dest = next === '/verify-success' ? '/dashboard' : next
+      const { data: mfaData, error: mfaError } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+      if (!mfaError && mfaData && mfaData.nextLevel === 'aal2' && mfaData.currentLevel === 'aal1') {
+        return NextResponse.redirect(`${origin}/mfa-challenge?next=${encodeURIComponent(dest)}`)
+      }
+
       // Intelligent Redirection logic:
       // 1. If 'next' is provided and explicitly different from default, honor it (invites, resets).
       // 2. If no 'next' (default), send user to app home.

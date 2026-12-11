@@ -9,7 +9,7 @@ import Select from '@/components/shared/Select';
 import { useToast } from '@/components/ui/Toast';
 import { createClient } from '@/utils/supabase/client';
 import type { AccountWallet, AccountPaymentMethod } from '@/types/organize';
-import TableRowActions, { type ActionItem } from '@/components/shared/TableRowActions';
+import type { ActionItem } from '@/components/shared/TableRowActions';
 import { useAccountPermissions } from '@/hooks/useAccountPermissions';
 import { useWalletPinGate } from '@/hooks/useWalletPinGate';
 import { useOrganization } from '@/context/OrganizationContext';
@@ -26,18 +26,9 @@ interface WalletsTableProps {
     isLoading: boolean;
     accountId?: string;
     onRefresh?: () => void;
-    layout?: 'table' | 'strip';
-    trailingSlot?: React.ReactNode;
 }
 
-export default function WalletsTable({
-    data,
-    isLoading,
-    accountId,
-    onRefresh,
-    layout = 'table',
-    trailingSlot,
-}: WalletsTableProps) {
+export default function WalletsTable({ data, isLoading, accountId, onRefresh }: WalletsTableProps) {
     const { showToast } = useToast();
     const supabase = createClient();
 
@@ -339,112 +330,15 @@ export default function WalletsTable({
         return actions;
     };
 
-    const formatMoney = (amount: number, currency: string) =>
-        new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(amount || 0);
-
     return (
-        <div style={layout === 'table' ? { border: '1px solid var(--color-interface-outline)', borderRadius: '12px' } : undefined}>
-            {layout === 'strip' ? (
-                <div style={{ display: 'flex', gap: '12px', overflowX: 'auto', paddingBottom: '4px', alignItems: 'stretch' }}>
-                    {isLoading ? (
-                        <div style={{
-                            minWidth: '240px',
-                            padding: '16px',
-                            borderRadius: '14px',
-                            background: 'var(--color-interface-surface)',
-                            border: '1px solid var(--color-interface-outline)',
-                            opacity: 0.6,
-                            fontSize: '13px',
-                        }}>
-                            Loading wallets...
-                        </div>
-                    ) : data.length === 0 ? (
-                        <div style={{
-                            minWidth: '240px',
-                            padding: '16px',
-                            borderRadius: '14px',
-                            background: 'var(--color-interface-surface)',
-                            border: '1px solid var(--color-interface-outline)',
-                            opacity: 0.65,
-                            fontSize: '13px',
-                            display: 'flex',
-                            alignItems: 'center',
-                        }}>
-                            No wallets yet.
-                        </div>
-                    ) : (
-                        data.map((wallet) => {
-                            const status = (wallet.status || 'active').toLowerCase();
-                            const statusColor = status === 'active'
-                                ? 'var(--color-brand-primary, #20f928)'
-                                : status === 'frozen'
-                                    ? '#ef4444'
-                                    : '#f59e0b';
-                            return (
-                                <div
-                                    key={wallet.id || wallet.currency}
-                                    style={{
-                                        minWidth: '250px',
-                                        flex: '0 0 auto',
-                                        padding: '16px',
-                                        borderRadius: '14px',
-                                        background: 'var(--color-interface-surface)',
-                                        border: '1px solid var(--color-interface-outline)',
-                                        display: 'flex',
-                                        flexDirection: 'column',
-                                        gap: '10px',
-                                    }}
-                                >
-                                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                            <span style={{
-                                                fontSize: '12px',
-                                                fontWeight: 700,
-                                                padding: '3px 8px',
-                                                borderRadius: '6px',
-                                                background: 'rgba(255,255,255,0.06)',
-                                                letterSpacing: '0.04em',
-                                            }}>
-                                                {wallet.currency}
-                                            </span>
-                                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '11px', opacity: 0.75, textTransform: 'capitalize' }}>
-                                                <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: statusColor }} />
-                                                {status}
-                                            </span>
-                                        </div>
-                                        <TableRowActions actions={getActions(wallet)} />
-                                    </div>
-
-                                    <div>
-                                        <div style={{ fontSize: '11px', opacity: 0.6, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                                            Available Cash
-                                        </div>
-                                        <div style={{ fontSize: '20px', fontWeight: 700, marginTop: '2px' }}>
-                                            {formatMoney(wallet.cash_balance, wallet.currency)}
-                                        </div>
-                                    </div>
-
-                                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', fontSize: '12px', opacity: 0.7 }}>
-                                        <span>Escrow: {formatMoney(wallet.escrow_balance, wallet.currency)}</span>
-                                        {wallet.credit_balance > 0 && (
-                                            <span>Credits: {formatMoney(wallet.credit_balance, wallet.currency)}</span>
-                                        )}
-                                    </div>
-                                </div>
-                            );
-                        })
-                    )}
-                    {trailingSlot}
-                </div>
-            ) : (
-                <DataTable
-                    data={data}
-                    columns={columns}
-                    getActions={getActions}
-                    isLoading={isLoading}
-                    emptyMessage="No balances available in this wallet."
-                />
-            )}
+        <div style={{ border: '1px solid var(--color-interface-outline)', borderRadius: '12px' }}>
+            <DataTable
+                data={data}
+                columns={columns}
+                getActions={getActions}
+                isLoading={isLoading}
+                emptyMessage="No balances available in this wallet."
+            />
 
             {/* Withdraw Modal */}
             <Modal isOpen={activeModal === 'withdraw'} onClose={closeModal} title={`Withdraw ${selectedWallet?.currency}`}>

@@ -143,6 +143,18 @@ export default function MfaChallengePage() {
                 </button>
                 </>
                 )}
+
+                <button
+                    type="button"
+                    className={styles.linkBtn}
+                    style={{ marginTop: '12px' }}
+                    onClick={async () => {
+                        await supabase.auth.signOut();
+                        router.push('/login');
+                    }}
+                >
+                    Sign out and return to login
+                </button>
             </form>
         </div>
     );

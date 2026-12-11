@@ -64,7 +64,11 @@ export default function AuthPage() {
     const afterSignedIn = async () => {
         const supabase = createClient();
         const { data: mfaData, error: mfaError } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-        if (!mfaError && mfaData && mfaData.nextLevel === 'aal2' && mfaData.currentLevel === 'aal1') {
+        if (mfaError) {
+            setFormError(getErrorMessage(mfaError) || 'Unable to verify multi-factor status. Please try again.');
+            return;
+        }
+        if (mfaData && mfaData.nextLevel === 'aal2' && mfaData.currentLevel === 'aal1') {
             router.push(`/mfa-challenge?next=${encodeURIComponent(next || '/dashboard')}`);
             return;
         }
@@ -154,6 +158,7 @@ export default function AuthPage() {
             await afterSignedIn();
         } catch (err: unknown) {
             setFormError(getErrorMessage(err) || 'Invalid or expired code. Please try again.');
+        } finally {
             setIsSubmitting(false);
         }
     };
@@ -263,6 +268,7 @@ export default function AuthPage() {
                 disabled={isOAuthPending}
                 aria-busy={isOAuthPending}
                 onClick={async () => {
+                    setFormError(null);
                     setIsOAuthPending(true);
                     const supabase = createClient();
                     const { error } = await supabase.auth.signInWithOAuth({
@@ -271,7 +277,10 @@ export default function AuthPage() {
                             redirectTo: `${window.location.origin}/auth/callback${next ? `?next=${encodeURIComponent(next)}` : ''}`,
                         },
                     });
-                    if (error) setIsOAuthPending(false);
+                    if (error) {
+                        setFormError(getErrorMessage(error) || 'Failed to start Google sign-in. Please try again.');
+                        setIsOAuthPending(false);
+                    }
                 }}
             >
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">

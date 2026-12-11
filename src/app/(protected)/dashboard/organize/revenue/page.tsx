@@ -8,7 +8,6 @@ import PayoutTable from '@/components/features/finance/PayoutTable';
 import RefundTable, { type Refund } from '@/components/features/finance/RefundTable';
 import PayoutInvoiceModal from '@/components/features/finance/PayoutInvoiceModal';
 import ApproveRefundModal from '@/components/features/finance/ApproveRefundModal';
-import WalletManager from '@/components/features/finance/WalletManager';
 import { useToast } from '@/components/ui/Toast';
 import { useOrganization } from '@/context/OrganizationContext';
 import { createClient } from '@/utils/supabase/client';
@@ -43,7 +42,7 @@ function RevenueContent() {
     );
 
     const [isSummaryLoading, setIsSummaryLoading] = useState(true);
-    const [wallets, setWallets] = useState<AccountWallet[]>([]);
+    const [, setWallets] = useState<AccountWallet[]>([]);
     const [selectedPayoutForInvoice, setSelectedPayoutForInvoice] = useState<Payout | null>(null);
     const [stats, setStats] = useState({
         payoutsCompleted: 0,
@@ -282,6 +281,11 @@ function RevenueContent() {
                 title="Revenue & Payouts"
                 subtitle="Track payouts, refund requests and transaction history."
                 primaryAction={{
+                    label: 'Manage Wallets',
+                    href: '/dashboard/organize/revenue/wallets',
+                    mobileIcon: 'more',
+                }}
+                secondaryAction={{
                     label: 'Generate Report',
                     onClick: handleExport,
                     mobileIcon: 'download',
@@ -323,14 +327,6 @@ function RevenueContent() {
                     isLoading={isSummaryLoading}
                 />
             </div>
-
-            <WalletManager
-                layout="strip"
-                accountId={activeAccount?.id || ''}
-                wallets={wallets}
-                isLoading={isSummaryLoading}
-                onRefresh={fetchSummary}
-            />
 
             <TableToolbar
                 searchValue=""

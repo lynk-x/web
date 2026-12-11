@@ -4,12 +4,14 @@ import { useState, useEffect } from 'react';
 import { createClient } from '@/utils/supabase/client';
 import Button from '@/components/shared/Button';
 import { useToast } from '@/components/ui/Toast';
+import { useConfirmModal } from '@/hooks/useConfirmModal';
 import { getErrorMessage } from '@/utils/error';
 import { PasskeyManager } from '@/components/PasskeyManager';
 
 export function MfaManager() {
     const supabase = createClient();
     const { showToast } = useToast();
+    const { confirm, ConfirmDialog } = useConfirmModal();
 
     const [isMfaEnabled, setIsMfaEnabled] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
@@ -37,6 +39,7 @@ export function MfaManager() {
             }
         } catch (err) {
             console.error('Failed to load MFA status:', err);
+            showToast(getErrorMessage(err) || 'Failed to load two-factor authentication status.', 'error');
         } finally {
             setIsLoading(false);
         }
@@ -45,6 +48,13 @@ export function MfaManager() {
     const handleEnableMfa = async () => {
         try {
             setIsEnrolling(true);
+            // Clean up any stale unverified TOTP factors from abandoned enrollments.
+            const { data: existingFactors } = await supabase.auth.mfa.listFactors();
+            const unverified = existingFactors?.totp?.filter(f => f.status !== 'verified') ?? [];
+            for (const stale of unverified) {
+                await supabase.auth.mfa.unenroll({ factorId: stale.id });
+            }
+
             const { data, error } = await supabase.auth.mfa.enroll({
                 factorType: 'totp',
             });
@@ -90,7 +100,12 @@ export function MfaManager() {
 
     const handleDisableMfa = async () => {
         if (!factorId) return;
-        if (!confirm('Are you sure you want to disable Two-Factor Authentication? Your account will be less secure.')) return;
+        const ok = await confirm('Are you sure you want to disable Two-Factor Authentication? Your account will be less secure.', {
+            title: 'Disable Two-Factor Authentication',
+            confirmLabel: 'Disable 2FA',
+            variant: 'danger',
+        });
+        if (!ok) return;
         
         try {
             setIsLoading(true);
@@ -138,6 +153,7 @@ export function MfaManager() {
 
     return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '28px' }}>
+        {ConfirmDialog}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '24px', flexWrap: 'wrap' }}>
             <div>
                 <h3 style={{ margin: '0 0 8px 0', fontWeight: 500, fontSize: '15px', color: 'var(--color-text-primary)' }}>
