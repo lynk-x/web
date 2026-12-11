@@ -121,7 +121,8 @@ export default function CreateEventPage() {
                     }));
 
                     const { error: eventTagError } = await supabase
-                        .from('event_tags')
+                        .schema('api')
+                        .from('v1_event_tags')
                         .insert(eventTagsToInsert);
 
                     if (eventTagError) console.error("Error linking tags:", eventTagError);

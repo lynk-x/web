@@ -70,53 +70,49 @@ export default function AdminCreateEventPage() {
             const startDateTime = new Date(`${data.startDate}T${data.startTime}`).toISOString();
             const endDateTime = new Date(`${data.endDate}T${data.endTime}`).toISOString();
 
-            // 3. Insert Event Record
-            const { data: newEvent, error: eventError } = await supabase
-                .from('events')
-                .insert({
-                    account_id: resolvedAccountId,
-                    title: data.title,
-                    description: data.description,
-                    category_id: data.category,
-                    is_online: data.isOnline,
-                    is_private: data.isPrivate,
-                    location: { name: data.location },
-                    coordinates: data.coordinates ? `POINT(${data.coordinates[0]} ${data.coordinates[1]})` : null,
-                    starts_at: startDateTime,
-                    ends_at: endDateTime,
-                    currency: data.currency || 'USD',
-                    media: {
-                        thumbnail: uploadedThumbnailUrl
+            // 3. Create Event & Tiers via Atomic API RPC
+            const { data: rpcResult, error: eventError } = await supabase
+                .schema('api')
+                .rpc('upsert_organizer_event', {
+                    p_account_id: resolvedAccountId,
+                    p_event_id: null,
+                    p_created_at: null,
+                    p_data: {
+                        title: data.title,
+                        description: data.description,
+                        category_id: data.category || null,
+                        starts_at: startDateTime,
+                        ends_at: endDateTime,
+                        timezone: data.timezone || 'Etc/UTC',
+                        location: data.location ? { name: data.location } : null,
+                        coordinates: data.coordinates ? `POINT(${data.coordinates[0]} ${data.coordinates[1]})` : null,
+                        media: uploadedThumbnailUrl ? { thumbnail: uploadedThumbnailUrl } : {},
+                        currency: data.currency || 'USD',
+                        is_private: data.isPrivate,
+                        is_online: data.isOnline,
+                        status: 'published',
                     },
-                    status: 'published'
-                })
-                .select('id, created_at')
-                .single();
+                    p_tiers: data.isPaid
+                        ? data.tickets.map((t) => ({
+                              name: t.display_name,
+                              price: parseFloat(t.price || '0'),
+                              capacity: parseInt(t.capacity || '0', 10),
+                              max_per_order: t.maxPerOrder ? parseInt(t.maxPerOrder, 10) : 5,
+                              sales_start: t.saleStart ? new Date(t.saleStart).toISOString() : new Date().toISOString(),
+                              sales_end: t.saleEnd ? new Date(t.saleEnd).toISOString() : startDateTime,
+                          }))
+                        : [],
+                });
 
             if (eventError) throw eventError;
 
-            // 4. Insert Tickets (if Paid)
-            if (data.isPaid && data.tickets.length > 0 && newEvent) {
-                const ticketsToInsert = data.tickets.map((t) => ({
-                    event_id: newEvent.id,
-                    event_created_at: newEvent.created_at,
-                    display_name: t.display_name,
-                    price: parseFloat(t.price),
-                    capacity: parseInt(t.capacity),
-                    max_per_order: t.maxPerOrder ? parseInt(t.maxPerOrder) : null,
-                    sales_start: t.saleStart ? new Date(t.saleStart).toISOString() : newEvent.created_at,
-                    sales_end: t.saleEnd ? new Date(t.saleEnd).toISOString() : startDateTime,
-                }));
+            const newEvent = {
+                id: rpcResult.event_id,
+                created_at: rpcResult.created_at,
+            };
 
-                const { error: ticketError } = await supabase
-                    .from('ticket_tiers')
-                    .insert(ticketsToInsert);
-
-                if (ticketError) throw ticketError;
-            }
-
-            // 5. Link Tags
-            if (data.tags.length > 0 && newEvent) {
+            // 4. Link Tags
+            if (data.tags.length > 0 && newEvent.id) {
                 const tagsToUpsert = data.tags.map(tag => ({
                     name: tag,
                     slug: tag.toLowerCase().trim().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, ''),
@@ -136,7 +132,8 @@ export default function AdminCreateEventPage() {
                     }));
 
                     const { error: eventTagError } = await supabase
-                        .from('event_tags')
+                        .schema('api')
+                        .from('v1_event_tags')
                         .insert(eventTagsToInsert);
 
                     if (eventTagError) showToast('Event created but some tags failed to link.', 'warning');
