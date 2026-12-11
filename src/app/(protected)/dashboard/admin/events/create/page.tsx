@@ -169,6 +169,7 @@ export default function AdminCreateEventPage() {
 
             <div className={adminStyles.pageCard}>
                 <EventForm
+                    targetAccountId={accountId}
                     submitBtnText="Publish Event"
                     onSubmit={handleCreate}
                 />

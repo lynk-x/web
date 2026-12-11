@@ -46,16 +46,19 @@ interface EventFormProps {
     submitBtnText: string;
     onSubmit: (data: EventData, file?: File | null) => Promise<void>;
     isEditMode?: boolean;
+    /** Overrides the active organization account when an admin creates an event for another account. */
+    targetAccountId?: string;
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
-export default function EventForm({ initialData, pageTitle, submitBtnText, onSubmit, isEditMode = false }: EventFormProps) {
+export default function EventForm({ initialData, pageTitle, submitBtnText, onSubmit, isEditMode = false, targetAccountId }: EventFormProps) {
     const router = useRouter();
     const { showToast } = useToast();
     const { activeAccount } = useOrganization();
     const { confirm: confirmModal, ConfirmDialog } = useConfirmModal();
-    const { status: onboardingStatus } = useOrganizerOnboarding(activeAccount?.id);
+    const resolvedAccountId = targetAccountId !== undefined ? (targetAccountId || undefined) : activeAccount?.id;
+    const { status: onboardingStatus } = useOrganizerOnboarding(resolvedAccountId);
     const { groups: timezoneGroups, timezones, isLoading: isLoadingTimezones } = useTimezones();
 
     useEffect(() => {
