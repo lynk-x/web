@@ -115,6 +115,7 @@ function AdminEventDetailContent({ params }: { params: Promise<{ id: string }> }
             setEvent(data.event as EventDetail);
             setTiers((data.tiers || []) as TierRow[]);
             setGrossRevenue(data.finances?.gross_revenue || 0);
+            setReportCount(Number(data.report_count ?? 0));
 
             const { data: forumRow } = await supabase
                 .schema('api')
@@ -123,13 +124,6 @@ function AdminEventDetailContent({ params }: { params: Promise<{ id: string }> }
                 .eq('event_id', id)
                 .maybeSingle();
             setForumReference(forumRow?.reference || null);
-
-            const { count } = await supabase
-                .schema('api')
-                .from('v1_reports')
-                .select('id', { count: 'exact', head: true })
-                .eq('target_event_id', id);
-            setReportCount(count || 0);
         } catch (err: unknown) {
             showToast(getErrorMessage(err) || 'Failed to load event details.', 'error');
         } finally {

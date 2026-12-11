@@ -2,6 +2,7 @@
 import { getErrorMessage } from '@/utils/error';
 
 import { useState, useEffect, useCallback, useMemo, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
 import styles from './page.module.css';
 import adminStyles from '../page.module.css';
 
@@ -27,6 +28,7 @@ import SupportTicketsTab from '@/components/admin/support/SupportTicketsTab';
 function SupportContent() {
     const { showToast } = useToast();
     const { activeAccount } = useOrganization();
+    const searchParams = useSearchParams();
     const resolvedCountryFilter = useResolvedCountryFilter(activeAccount);
     const supabase = useMemo(() => createClient(), []);
 
@@ -39,7 +41,7 @@ function SupportContent() {
     const [ticketRefresh, setTicketRefresh] = useState(0);
 
     // ── Filtering State ───────────────────────────────────────────────
-    const [searchTerm, setSearchTerm] = useState('');
+    const [searchTerm, setSearchTerm] = useState(searchParams.get('search') || searchParams.get('accountId') || '');
     const [feedbackStatusFilter, setFeedbackStatusFilter] = useState('all');
     const [queueStatusFilter, setQueueStatusFilter] = useState('all');
     const [startDate, setStartDate] = useState('');

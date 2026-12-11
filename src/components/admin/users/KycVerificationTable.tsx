@@ -20,6 +20,8 @@ interface KycVerificationTableProps {
     onViewDetails: (verification: KycVerification) => void;
     onApprove: (verification: KycVerification) => void;
     onReject: (verification: KycVerification) => void;
+    onRevoke?: (verification: KycVerification) => void;
+    onInspectAccount?: (verification: KycVerification) => void;
 }
 
 const getStatusVariant = (status: string): BadgeVariant => {
@@ -52,6 +54,8 @@ const KycVerificationTable: React.FC<KycVerificationTableProps> = ({
     onViewDetails,
     onApprove,
     onReject,
+    onRevoke,
+    onInspectAccount,
 }) => {
     const columns: Column<KycVerification>[] = [
         {
@@ -92,10 +96,15 @@ const KycVerificationTable: React.FC<KycVerificationTableProps> = ({
                 label: 'View Documents',
                 icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>,
                 onClick: () => onViewDetails(v),
-            }
+            },
+            ...(onInspectAccount ? [{
+                label: 'Inspect Account',
+                icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>,
+                onClick: () => onInspectAccount(v),
+            }] : []),
         ];
 
-        if (v.status === 'pending') {
+        if (v.status === 'pending' || v.status === 'under_review') {
             actions.push(
                 {
                     label: 'Approve',
@@ -109,6 +118,13 @@ const KycVerificationTable: React.FC<KycVerificationTableProps> = ({
                     onClick: () => onReject(v),
                 }
             );
+        } else if (v.status === 'approved' && onRevoke) {
+            actions.push({
+                label: 'Revoke',
+                variant: 'danger',
+                icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line></svg>,
+                onClick: () => onRevoke(v),
+            });
         }
 
         return actions;

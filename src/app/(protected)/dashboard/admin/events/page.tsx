@@ -2,7 +2,7 @@
 import { getErrorMessage } from '@/utils/error';
 
 import { useState, useEffect, useMemo, useCallback, Suspense } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useUrlTab } from '@/hooks/useUrlTab';
 import { useOrganization } from '@/context/OrganizationContext';
 import MultiSelectDropdown from '@/components/shared/MultiSelectDropdown';
@@ -43,11 +43,12 @@ function EventsContent() {
     const { executeAction } = useModerationAction();
     const { activeAccount } = useOrganization();
     const router = useRouter();
+    const searchParams = useSearchParams();
 
     const [events, setEvents] = useState<Event[]>([]);
     const [threads, setThreads] = useState<ForumThread[]>([]);
     const [isLoading, setIsLoading] = useState(true);
-    const [searchTerm, setSearchTerm] = useState('');
+    const [searchTerm, setSearchTerm] = useState(searchParams.get('search') || searchParams.get('accountId') || '');
     const [statusFilter, setStatusFilter] = useState('all');
     const [forumStatusFilter, setForumStatusFilter] = useState('all');
     const [activeTab, handleTabChange] = useUrlTab('tab', 'events', { validValues: ['events', 'payouts'] });

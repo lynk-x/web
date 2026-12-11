@@ -8,10 +8,10 @@ import { useDebounce } from '@/hooks/useDebounce';
 import { useConfirmModal } from '@/hooks/useConfirmModal';
 import KycVerificationTable from './KycVerificationTable';
 import KycDetailModal from './KycDetailModal';
+import AccountGovernanceDrawer from './AccountGovernanceDrawer';
+import GrantKycModal from './GrantKycModal';
 import RejectionModal from '@/components/shared/RejectionModal';
-import type { KycVerification } from '@/types/admin';
-import TableToolbar from '@/components/shared/TableToolbar';
-import StatusFilterChips from '@/components/shared/FilterChips';
+import type { AdminAccount, KycVerification } from '@/types/admin';
 import adminStyles from '@/app/(protected)/dashboard/admin/page.module.css';
 import { useOrganization } from '@/context/OrganizationContext';
 import { useResolvedCountryFilter } from '@/hooks/useResolvedCountryFilter';
@@ -22,8 +22,8 @@ interface KYCTabProps {
     statusFilter: string;
 }
 
-const KYCTab: React.FC<KYCTabProps> = ({ searchTerm, onSearchChange, statusFilter }) => {
-    const supabase = useMemo(() => createClient().schema('api' as any), []);
+const KYCTab: React.FC<KYCTabProps> = ({ searchTerm, statusFilter }) => {
+    const supabase = useMemo(() => createClient(), []);
     const { showToast } = useToast();
     const { confirm, ConfirmDialog } = useConfirmModal();
     const { activeAccount } = useOrganization();
@@ -39,6 +39,43 @@ const KYCTab: React.FC<KYCTabProps> = ({ searchTerm, onSearchChange, statusFilte
     const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
     const [isBulkLoading, setIsBulkLoading] = useState(false);
     const [rejectTargetIds, setRejectTargetIds] = useState<string[] | null>(null);
+    const [rejectMode, setRejectMode] = useState<'reject' | 'revoke'>('reject');
+    const [inspectAccount, setInspectAccount] = useState<AdminAccount | null>(null);
+    const [grantKycAccount, setGrantKycAccount] = useState<AdminAccount | null>(null);
+
+    const handleInspectAccount = async (v: KycVerification) => {
+        try {
+            const { data } = await supabase
+                .schema('api')
+                .from('v1_accounts')
+                .select('*')
+                .eq('id', v.account_id)
+                .maybeSingle();
+
+            if (data) {
+                setInspectAccount(data as AdminAccount);
+            } else {
+                setInspectAccount({
+                    id: v.account_id,
+                    reference: v.account_id.slice(0, 8).toUpperCase(),
+                    display_name: v.account_name || 'Organization',
+                    type: 'organizer',
+                    status: 'active',
+                    kyc_tier: v.kyc_tier,
+                    total_revenue: 0,
+                    member_count: 0,
+                    event_count: 0,
+                    is_verified: v.status === 'approved',
+                    cash_balance: 0,
+                    credit_balance: 0,
+                    country_code: (v as KycVerification & { country_code?: string }).country_code || '',
+                    created_at: v.created_at,
+                });
+            }
+        } catch (err: unknown) {
+            showToast(getErrorMessage(err) || 'Failed to load account details.', 'error');
+        }
+    };
 
     const itemsPerPage = 20;
 
@@ -135,6 +172,7 @@ const KYCTab: React.FC<KYCTabProps> = ({ searchTerm, onSearchChange, statusFilte
         if (selectedIds.size === 0) return;
 
         if (action === 'reject') {
+            setRejectMode('reject');
             setRejectTargetIds(Array.from(selectedIds));
             return;
         }
@@ -231,7 +269,15 @@ const KYCTab: React.FC<KYCTabProps> = ({ searchTerm, onSearchChange, statusFilte
                     setIsDetailModalOpen(true);
                 }}
                 onApprove={(v) => handleManageRequest(v.id, 'approve')}
-                onReject={(v) => setRejectTargetIds([v.id])}
+                onReject={(v) => {
+                    setRejectMode('reject');
+                    setRejectTargetIds([v.id]);
+                }}
+                onRevoke={(v) => {
+                    setRejectMode('revoke');
+                    setRejectTargetIds([v.id]);
+                }}
+                onInspectAccount={handleInspectAccount}
             />
 
             {selectedVerification && (
@@ -248,8 +294,29 @@ const KYCTab: React.FC<KYCTabProps> = ({ searchTerm, onSearchChange, statusFilte
                 isOpen={Boolean(rejectTargetIds && rejectTargetIds.length > 0)}
                 onClose={() => setRejectTargetIds(null)}
                 onConfirm={handleConfirmReject}
-                title={rejectTargetIds && rejectTargetIds.length > 1 ? `Reject ${rejectTargetIds.length} KYC Requests` : 'Reject KYC Request'}
+                title={
+                    rejectMode === 'revoke'
+                        ? 'Revoke KYC Verification'
+                        : rejectTargetIds && rejectTargetIds.length > 1
+                            ? `Reject ${rejectTargetIds.length} KYC Requests`
+                            : 'Reject KYC Request'
+                }
             />
+
+            <AccountGovernanceDrawer
+                account={inspectAccount}
+                onClose={() => setInspectAccount(null)}
+                onGrantKyc={(acc) => setGrantKycAccount(acc)}
+                onRefresh={fetchQueue}
+            />
+
+            {grantKycAccount && (
+                <GrantKycModal
+                    account={grantKycAccount}
+                    onClose={() => setGrantKycAccount(null)}
+                    onSuccess={fetchQueue}
+                />
+            )}
         </div>
     );
 };
