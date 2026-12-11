@@ -24,7 +24,9 @@ export default function CreateAccountPage() {
         type: 'organizer',
         owner_email: '',
         country_code: resolvedCountry === 'all' ? '' : resolvedCountry,
-        status: 'active'
+        status: 'active',
+        kyc_tier: 'none',
+        kyc_reason: '',
     });
     const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -46,7 +48,7 @@ export default function CreateAccountPage() {
         setIsSubmitting(true);
 
         try {
-            const { error } = await supabase.schema('api').rpc('admin_create_account', {
+            const { data: createdAccount, error } = await supabase.schema('api').rpc('admin_create_account', {
                 p_display_name: formData.display_name,
                 p_type: formData.type,
                 p_owner_email: formData.owner_email,
@@ -55,6 +57,23 @@ export default function CreateAccountPage() {
             });
 
             if (error) throw error;
+
+            const newAccountId = (createdAccount as { id?: string; account_id?: string } | null)?.id
+                ?? (createdAccount as { account_id?: string } | null)?.account_id;
+
+            if (formData.kyc_tier !== 'none' && newAccountId) {
+                const { error: kycError } = await supabase.schema('api').rpc('admin_upsert_identity_verification', {
+                    p_account_id: newAccountId,
+                    p_kyc_tier: formData.kyc_tier,
+                    p_status: 'approved',
+                    p_reason: formData.kyc_reason.trim() || 'Granted during admin account creation',
+                });
+                if (kycError) {
+                    showToast(`Account created, but KYC bypass failed: ${getErrorMessage(kycError)}`, 'warning');
+                    router.push('/dashboard/admin/users');
+                    return;
+                }
+            }
 
             showToast('Account created successfully', 'success');
             router.push('/dashboard/admin/users');
@@ -135,6 +154,32 @@ export default function CreateAccountPage() {
                             <option value="suspended">Suspended</option>
                         </select>
                     </FormRow>
+
+                    <div className={adminStyles.formGrid}>
+                        <FormRow label="Initial KYC Verification (Optional)" styles={adminStyles}>
+                            <select
+                                className={adminStyles.select}
+                                value={formData.kyc_tier}
+                                onChange={(e) => setFormData({ ...formData, kyc_tier: e.target.value })}
+                            >
+                                <option value="none">None — Require Document Submission</option>
+                                <option value="tier_1_basic">Tier 1 — Basic Verified (Bypass)</option>
+                                <option value="tier_2_verified">Tier 2 — Full Verified (Bypass)</option>
+                            </select>
+                        </FormRow>
+
+                        {formData.kyc_tier !== 'none' && (
+                            <FormRow label="KYC Bypass Reason" styles={adminStyles}>
+                                <input
+                                    type="text"
+                                    className={adminStyles.input}
+                                    value={formData.kyc_reason}
+                                    onChange={(e) => setFormData({ ...formData, kyc_reason: e.target.value })}
+                                    placeholder="e.g. Verified offline partner"
+                                />
+                            </FormRow>
+                        )}
+                    </div>
 
                     <div className={adminStyles.inputGroup} style={{ marginTop: '24px' }}>
                         <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>

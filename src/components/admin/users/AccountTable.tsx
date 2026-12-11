@@ -14,6 +14,7 @@ import { createClient } from '@/utils/supabase/client';
 import { useRouter } from 'next/navigation';
 import type { AdminAccount } from '@/types/admin';
 import BalanceAdjustmentModal from './BalanceAdjustmentModal';
+import GrantKycModal from './GrantKycModal';
 import { useConfirmModal } from '@/hooks/useConfirmModal';
 
 interface AccountTableProps {
@@ -66,6 +67,7 @@ const AccountTable: React.FC<AccountTableProps> = ({
     const [selectedAccountForMembers, setSelectedAccountForMembers] = React.useState<AdminAccount | null>(null);
     const [selectedAccountForGovernance, setSelectedAccountForGovernance] = React.useState<AdminAccount | null>(null);
     const [selectedAccountForBalance, setSelectedAccountForBalance] = React.useState<AdminAccount | null>(null);
+    const [selectedAccountForKyc, setSelectedAccountForKyc] = React.useState<AdminAccount | null>(null);
 
     const columns: Column<AdminAccount>[] = [
         {
@@ -142,6 +144,11 @@ const AccountTable: React.FC<AccountTableProps> = ({
             label: 'Adjust Balance',
             icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="16"></line><line x1="8" y1="12" x2="16" y2="12"></line></svg>,
             onClick: () => setSelectedAccountForBalance(acc),
+        },
+        {
+            label: 'Grant KYC',
+            icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><polyline points="9 12 11 14 15 10"></polyline></svg>,
+            onClick: () => setSelectedAccountForKyc(acc),
         },
         {
             divider: true,
@@ -246,6 +253,14 @@ const AccountTable: React.FC<AccountTableProps> = ({
                 <BalanceAdjustmentModal
                     account={selectedAccountForBalance}
                     onClose={() => setSelectedAccountForBalance(null)}
+                    onSuccess={() => onRefresh?.()}
+                />
+            )}
+
+            {selectedAccountForKyc && (
+                <GrantKycModal
+                    account={selectedAccountForKyc}
+                    onClose={() => setSelectedAccountForKyc(null)}
                     onSuccess={() => onRefresh?.()}
                 />
             )}
