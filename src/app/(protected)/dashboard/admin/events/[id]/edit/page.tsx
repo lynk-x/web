@@ -42,7 +42,7 @@ export default function AdminEditEventPage({ params }: { params: Promise<{ id: s
                     .from('v1_events')
                     .select(`
                         id, title, description, category_id, is_online, is_private,
-                        location, coordinates, start_datetime, end_datetime, media,
+                        location, start_datetime, end_datetime, media,
                         account_id, currency, created_at
                     `)
                     .eq('id', eventId)
@@ -63,16 +63,6 @@ export default function AdminEditEventPage({ params }: { params: Promise<{ id: s
                 setAccountId(event.account_id);
                 setEventCreatedAt(event.created_at);
                 setEventCurrency(event.currency || 'KES');
-
-                // Parse coordinates if they exist
-                let coords: [number, number] | undefined;
-                if (event.coordinates && typeof event.coordinates === 'string') {
-                    // Expecting "POINT(lng lat)"
-                    const match = event.coordinates.match(/POINT\((.+) (.+)\)/);
-                    if (match) {
-                        coords = [parseFloat(match[1]), parseFloat(match[2])];
-                    }
-                }
 
                 // Parse dates
                 const startDt = new Date(event.start_datetime);
@@ -111,7 +101,6 @@ export default function AdminEditEventPage({ params }: { params: Promise<{ id: s
                     thumbnailUrl: (event.media as { thumbnail?: string } | null)?.thumbnail || '',
                     isOnline: event.is_online ?? false,
                     location: (event.location as { name?: string } | null)?.name || '',
-                    coordinates: coords,
                     startDate: formatDate(startDt),
                     startTime: formatTime(startDt),
                     endDate: formatDate(endDt),
