@@ -10,9 +10,7 @@ import { useOrganization } from '@/context/OrganizationContext';
 import { createClient } from '@/utils/supabase/client';
 import { formatCurrency } from '@/utils/format';
 import { exportToCSV } from '@/utils/export';
-import Modal from '@/components/shared/Modal';
 import WalletManager from '@/components/features/finance/WalletManager';
-import PaymentMethodsManager from '@/components/features/members/PaymentMethodsManager';
 import type { AccountWallet } from '@/types/organize';
 import adminStyles from '@/components/dashboard/DashboardShared.module.css';
 import PageHeader from '@/components/dashboard/PageHeader';
@@ -30,7 +28,6 @@ export default function AdsFinancePage() {
     const { activeAccount, isLoading: isOrgLoading } = useOrganization();
     const supabase = useMemo(() => createClient(), []);
 
-    const [isWalletModalOpen, setIsWalletModalOpen] = useState(false);
     const [wallets, setWallets] = useState<AccountWallet[]>([]);
     const [searchQuery, setSearchQuery] = useState('');
     const [startDate, setStartDate] = useState('');
@@ -166,11 +163,6 @@ export default function AdsFinancePage() {
                 title="Finance & Spend"
                 subtitle="Track your campaign spend, manage your wallet balance and view transaction history."
                 primaryAction={{
-                    label: 'Wallets & Methods',
-                    onClick: () => setIsWalletModalOpen(true),
-                    mobileIcon: 'more',
-                }}
-                secondaryAction={{
                     label: 'Generate Report',
                     onClick: handleExport,
                     mobileIcon: 'download',
@@ -203,6 +195,14 @@ export default function AdsFinancePage() {
                 />
             </div>
 
+            <WalletManager
+                layout="strip"
+                accountId={activeAccount?.id || ''}
+                wallets={wallets}
+                isLoading={isLoading}
+                onRefresh={fetchBillingData}
+            />
+
             <div className="tour-billing-history">
                 <TableToolbar
                     onSearchChange={setSearchQuery}
@@ -230,30 +230,6 @@ export default function AdsFinancePage() {
                     />
                 </div>
             </div>
-
-            <Modal
-                isOpen={isWalletModalOpen}
-                onClose={() => setIsWalletModalOpen(false)}
-                title="Wallets & Payment Methods"
-                size="large"
-            >
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-lg)' }}>
-                    <WalletManager
-                        accountId={activeAccount?.id || ''}
-                        wallets={wallets}
-                        isLoading={isLoading}
-                        onRefresh={fetchBillingData}
-                    />
-                    <div style={{ paddingTop: 'var(--spacing-md)', borderTop: '1px solid var(--color-interface-outline)' }}>
-                        <h3 style={{ margin: '0 0 var(--spacing-md)', fontSize: '16px', fontWeight: 600 }}>Payment Methods</h3>
-                        {activeAccount ? (
-                            <PaymentMethodsManager accountId={activeAccount.id} />
-                        ) : (
-                            <div style={{ padding: '24px', textAlign: 'center', opacity: 0.5 }}>Select an organization to manage payment methods.</div>
-                        )}
-                    </div>
-                </div>
-            </Modal>
 
             <ProductTour
                 storageKey={activeAccount ? `hasSeenFinanceJoyride_${activeAccount.id}` : 'hasSeenFinanceJoyride_guest'}

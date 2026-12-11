@@ -9,8 +9,6 @@ import RefundTable, { type Refund } from '@/components/features/finance/RefundTa
 import PayoutInvoiceModal from '@/components/features/finance/PayoutInvoiceModal';
 import ApproveRefundModal from '@/components/features/finance/ApproveRefundModal';
 import WalletManager from '@/components/features/finance/WalletManager';
-import PaymentMethodsManager from '@/components/features/members/PaymentMethodsManager';
-import Modal from '@/components/shared/Modal';
 import { useToast } from '@/components/ui/Toast';
 import { useOrganization } from '@/context/OrganizationContext';
 import { createClient } from '@/utils/supabase/client';
@@ -46,7 +44,6 @@ function RevenueContent() {
 
     const [isSummaryLoading, setIsSummaryLoading] = useState(true);
     const [wallets, setWallets] = useState<AccountWallet[]>([]);
-    const [isWalletModalOpen, setIsWalletModalOpen] = useState(false);
     const [selectedPayoutForInvoice, setSelectedPayoutForInvoice] = useState<Payout | null>(null);
     const [stats, setStats] = useState({
         payoutsCompleted: 0,
@@ -285,11 +282,6 @@ function RevenueContent() {
                 title="Revenue & Payouts"
                 subtitle="Track payouts, refund requests and transaction history."
                 primaryAction={{
-                    label: 'Wallets & Methods',
-                    onClick: () => setIsWalletModalOpen(true),
-                    mobileIcon: 'more',
-                }}
-                secondaryAction={{
                     label: 'Generate Report',
                     onClick: handleExport,
                     mobileIcon: 'download',
@@ -331,6 +323,14 @@ function RevenueContent() {
                     isLoading={isSummaryLoading}
                 />
             </div>
+
+            <WalletManager
+                layout="strip"
+                accountId={activeAccount?.id || ''}
+                wallets={wallets}
+                isLoading={isSummaryLoading}
+                onRefresh={fetchSummary}
+            />
 
             <TableToolbar
                 searchValue=""
@@ -474,30 +474,6 @@ function RevenueContent() {
                     />
                 )}
             </div>
-
-            <Modal
-                isOpen={isWalletModalOpen}
-                onClose={() => setIsWalletModalOpen(false)}
-                title="Wallets & Payment Methods"
-                size="large"
-            >
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-lg)' }}>
-                    <WalletManager
-                        accountId={activeAccount?.id || ''}
-                        wallets={wallets}
-                        isLoading={isSummaryLoading}
-                        onRefresh={fetchSummary}
-                    />
-                    <div style={{ paddingTop: 'var(--spacing-md)', borderTop: '1px solid var(--color-interface-outline)' }}>
-                        <h3 style={{ margin: '0 0 var(--spacing-md)', fontSize: '16px', fontWeight: 600 }}>Payment Methods</h3>
-                        {activeAccount ? (
-                            <PaymentMethodsManager accountId={activeAccount.id} />
-                        ) : (
-                            <div style={{ padding: '24px', textAlign: 'center', opacity: 0.5 }}>Select an organization to manage payment methods.</div>
-                        )}
-                    </div>
-                </div>
-            </Modal>
 
             <ProductTour
                 storageKey={activeAccount ? `hasSeenOrgRevenueJoyride_${activeAccount.id}` : 'hasSeenOrgRevenueJoyride_guest'}
