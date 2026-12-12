@@ -104,7 +104,7 @@ const KycVerificationTable: React.FC<KycVerificationTableProps> = ({
             }] : []),
         ];
 
-        if (v.status === 'pending') {
+        if (v.status === 'pending' || v.status === 'under_review') {
             actions.push(
                 {
                     label: 'Approve',

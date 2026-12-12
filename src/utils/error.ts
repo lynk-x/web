@@ -133,8 +133,13 @@ function friendlyPostgrest(err: PostgrestErrorLike): string {
         return 'The requested record could not be found. Please try again.';
     }
 
-    // Layer 0 — safe raw message passthrough
-    const raw = rawMsgIfSafe(m);
+    // Layer 0 — safe raw message passthrough. Only hand-written messages
+    // (PL/pgSQL `RAISE EXCEPTION` -> P0001, or custom P-class codes, or no
+    // code at all) may pass through verbatim; Postgres system errors such as
+    // 42703 `record "new" has no field ...` are internal and must never be
+    // shown to end users even when short.
+    const isAppRaised = !code || /^P\d{4}$/.test(code);
+    const raw = isAppRaised ? rawMsgIfSafe(m) : undefined;
     if (raw) return raw;
 
     // Layer 1 — RLS / authorization
@@ -182,10 +187,14 @@ function friendlyDataValidity(code: string | undefined, m: string): string | und
 }
 
 function friendlySchema(code: string | undefined): string | undefined {
+    // 42P01 undefined table, 42703 undefined column / record field,
+    // 42883 undefined function, 42P13 bad function definition,
+    // 42804 datatype mismatch, 42P10/42702 ambiguous/invalid reference,
+    // PGRST2xx/PGRST1xx schema-cache & routing failures.
     return matchAny(
         [code],
-        ['42P01', 'undefined table'],
-        'A server configuration error occurred. Our technical team has been notified.',
+        ['42P01', '42703', '42883', '42P13', '42804', '42P10', '42702', 'PGRST202', 'PGRST204', 'PGRST205', 'PGRST106'],
+        'Something went wrong on our side. Please try again shortly or contact support if it keeps happening.',
     );
 }
 
@@ -233,10 +242,57 @@ function friendlyTriggerMessage(m: string): string | undefined {
  */
 function rawMsgIfSafe(msg: string | undefined | null): string | undefined {
     if (!msg) return undefined;
+    if (looksTechnical(msg)) return undefined;
     if (msg.includes('Exception')) return undefined;
     if (msg.toLowerCase().includes(' error')) return undefined;
     if (msg.length >= 120) return undefined;
     return msg;
+}
+
+/**
+ * Patterns that identify raw Postgres / PostgREST / runtime internals which
+ * must never reach an end user, regardless of how short they are. Used to
+ * guard both PostgREST error passthrough and plain `Error` messages (many
+ * call sites re-wrap a Supabase error as `new Error(error.message)`, which
+ * strips its `code` — so message inspection is the last line of defence).
+ */
+const TECHNICAL_PATTERNS: RegExp[] = [
+    /record "\w+" has no field/i,
+    /(column|relation|function|schema|type|view|table) ["\w.]+.* does not exist/i,
+    /permission denied for (table|view|schema|function|sequence|relation)/i,
+    /violates (row-level security|foreign key|check|unique|not-null) /i,
+    /null value in column/i,
+    /syntax error at or near/i,
+    /invalid input syntax for/i,
+    /return type mismatch/i,
+    /could not find the function/i,
+    /\bPGRST\d{3}\b/,
+    /\bJWT\b/,
+    /cannot insert a non-DEFAULT value/i,
+];
+
+/** True when `msg` looks like a raw database/runtime internal rather than user-facing copy. */
+export function looksTechnical(msg: string | undefined | null): boolean {
+    if (!msg) return false;
+    return TECHNICAL_PATTERNS.some((re) => re.test(msg));
+}
+
+/** Generic copy shown when an error is internal and has no better mapping. */
+export const GENERIC_ERROR_MESSAGE =
+    'Something went wrong on our side. Please try again shortly or contact support if it keeps happening.';
+
+/**
+ * True when `err` is a hand-written, user-facing database message — a
+ * PL/pgSQL `RAISE EXCEPTION` (SQLSTATE P0001 / custom P-class) whose text is
+ * short and non-technical. Lets callers surface e.g. "A valid phone number
+ * is required for checkout." while hiding system errors behind their own
+ * context-specific copy.
+ */
+export function isUserFacingDbError(err: unknown): boolean {
+    if (!isPostgrestErrorLike(err)) return false;
+    const code = err.code;
+    if (!code || !/^P\d{4}$/.test(code)) return false;
+    return rawMsgIfSafe(err.message) !== undefined;
 }
 
 /**
@@ -250,11 +306,8 @@ export function getErrorMessage(err: unknown): string {
     if (isNetworkErrorLike(err)) return friendlyNetwork(err);
     if (isAuthErrorLike(err)) return friendlyAuth(err);
     if (isPostgrestErrorLike(err)) return friendlyPostgrest(err);
-    if (err instanceof Error) return err.message;
-    if (typeof err === 'string') return err;
-    if (err && typeof err === 'object' && 'message' in err && typeof (err as Record<string, unknown>).message === 'string') {
-        return (err as Record<string, string>).message;
-    }
+    if (err instanceof Error) return looksTechnical(err.message) ? GENERIC_ERROR_MESSAGE : err.message;
+    if (typeof err === 'string') return looksTechnical(err) ? GENERIC_ERROR_MESSAGE : err;
     return 'An unexpected error occurred';
 }
 

@@ -5,16 +5,12 @@ import React from 'react';
 import styles from './UserTable.module.css';
 import DataTable, { Column } from '../../shared/DataTable';
 import Badge, { BadgeVariant } from '../../shared/Badge';
-import { formatString, formatCurrency } from '@/utils/format';
+import { formatString } from '@/utils/format';
 import type { ActionItem } from '../../shared/TableRowActions';
-import AccountMembersDrawer from './AccountMembersDrawer';
-import AccountGovernanceDrawer from './AccountGovernanceDrawer';
 import { useToast } from '@/components/ui/Toast';
 import { createClient } from '@/utils/supabase/client';
 import { useRouter } from 'next/navigation';
 import type { AdminAccount } from '@/types/admin';
-import BalanceAdjustmentModal from './BalanceAdjustmentModal';
-import GrantKycModal from './GrantKycModal';
 import { useConfirmModal } from '@/hooks/useConfirmModal';
 
 interface AccountTableProps {
@@ -64,10 +60,6 @@ const AccountTable: React.FC<AccountTableProps> = ({
     const { showToast } = useToast();
     const { confirm, ConfirmDialog } = useConfirmModal();
     const router = useRouter();
-    const [selectedAccountForMembers, setSelectedAccountForMembers] = React.useState<AdminAccount | null>(null);
-    const [selectedAccountForGovernance, setSelectedAccountForGovernance] = React.useState<AdminAccount | null>(null);
-    const [selectedAccountForBalance, setSelectedAccountForBalance] = React.useState<AdminAccount | null>(null);
-    const [selectedAccountForKyc, setSelectedAccountForKyc] = React.useState<AdminAccount | null>(null);
 
     const columns: Column<AdminAccount>[] = [
         {
@@ -128,32 +120,7 @@ const AccountTable: React.FC<AccountTableProps> = ({
         {
             label: 'Inspect Account',
             icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>,
-            onClick: () => setSelectedAccountForGovernance(acc),
-        },
-        {
-            label: 'Manage Members',
-            icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>,
-            onClick: () => setSelectedAccountForMembers(acc),
-        },
-        {
-            label: 'View Ledger',
-            icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>,
-            onClick: () => router.push(`/dashboard/admin/finance?tab=transactions&search=${encodeURIComponent(acc.reference || acc.display_name)}`),
-        },
-        {
-            label: 'See Reports',
-            icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>,
-            onClick: () => router.push(`/dashboard/admin/support?tab=queue&search=${encodeURIComponent(acc.display_name)}`),
-        },
-        {
-            label: 'Adjust Balance',
-            icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="16"></line><line x1="8" y1="12" x2="16" y2="12"></line></svg>,
-            onClick: () => setSelectedAccountForBalance(acc),
-        },
-        {
-            label: 'Grant KYC',
-            icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><polyline points="9 12 11 14 15 10"></polyline></svg>,
-            onClick: () => setSelectedAccountForKyc(acc),
+            onClick: () => router.push(`/dashboard/admin/users/${acc.id}`),
         },
         {
             divider: true,
@@ -239,40 +206,6 @@ const AccountTable: React.FC<AccountTableProps> = ({
                 onPageChange={onPageChange}
                 emptyMessage="No accounts found matching criteria."
             />
-
-            {selectedAccountForMembers && (
-                <AccountMembersDrawer 
-                    account={selectedAccountForMembers} 
-                    onClose={() => setSelectedAccountForMembers(null)} 
-                />
-            )}
-
-            {selectedAccountForGovernance && (
-                <AccountGovernanceDrawer
-                    account={selectedAccountForGovernance}
-                    onClose={() => setSelectedAccountForGovernance(null)}
-                    onGrantKyc={(acc) => setSelectedAccountForKyc(acc)}
-                    onAdjustBalance={(acc) => setSelectedAccountForBalance(acc)}
-                    onManageMembers={(acc) => setSelectedAccountForMembers(acc)}
-                    onRefresh={() => onRefresh?.()}
-                />
-            )}
-
-            {selectedAccountForBalance && (
-                <BalanceAdjustmentModal
-                    account={selectedAccountForBalance}
-                    onClose={() => setSelectedAccountForBalance(null)}
-                    onSuccess={() => onRefresh?.()}
-                />
-            )}
-
-            {selectedAccountForKyc && (
-                <GrantKycModal
-                    account={selectedAccountForKyc}
-                    onClose={() => setSelectedAccountForKyc(null)}
-                    onSuccess={() => onRefresh?.()}
-                />
-            )}
 
             {ConfirmDialog}
         </>

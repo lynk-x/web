@@ -20,6 +20,7 @@ import { PaymentMethodSelector } from './PaymentMethodSelector';
 import { PromoCodeInput } from './PromoCodeInput';
 import { ContactPhoneInput } from './ContactPhoneInput';
 import { loadSavedCheckoutContact, saveCheckoutContact } from './checkoutContactStorage';
+import { CHECKOUT_COPY, CheckoutStepError, readFunctionError, toCheckoutMessage } from './checkoutErrors';
 
 /**
  * SubscriptionCheckoutView — Isolated checkout flow for Lynk-X Premium subscriptions.
@@ -306,7 +307,7 @@ export const SubscriptionCheckoutView: React.FC = () => {
                 });
 
             if (userError || !userId) {
-                throw new Error(`Account setup failed: ${userError?.message || 'Unable to register attendee'}`);
+                throw new CheckoutStepError(CHECKOUT_COPY.identity, userError);
             }
 
             // 2. Initiate payment via selected provider
@@ -328,10 +329,16 @@ export const SubscriptionCheckoutView: React.FC = () => {
                 });
 
                 if (pskErr) {
-                    throw new Error(pskErr.message || 'Payment initiation failed. Please try again.');
+                    const fnErr = await readFunctionError(pskErr);
+                    throw new CheckoutStepError(
+                        fnErr.notFound ? CHECKOUT_COPY.paymentNotConfigured
+                            : fnErr.transport ? CHECKOUT_COPY.paymentUnreachable
+                            : CHECKOUT_COPY.paymentInit,
+                        fnErr.transport ? undefined : fnErr.message,
+                    );
                 }
                 if (!pskRes?.success) {
-                    throw new Error(pskRes?.error || 'Failed to initialize Paystack checkout');
+                    throw new CheckoutStepError(CHECKOUT_COPY.paymentInit, pskRes?.error);
                 }
                 if (pskRes.isCompleted) {
                     setPaymentStatus('completed');
@@ -339,7 +346,7 @@ export const SubscriptionCheckoutView: React.FC = () => {
                     return;
                 }
                 if (!pskRes.authorization_url) {
-                    throw new Error('Paystack authorization URL missing');
+                    throw new CheckoutStepError(CHECKOUT_COPY.paymentInit);
                 }
 
                 sessionStorage.setItem('lynk-x-payment', JSON.stringify({
@@ -353,8 +360,9 @@ export const SubscriptionCheckoutView: React.FC = () => {
                 return;
             }
 
-            // Default: M-Pesa STK Push
-            const normalizedMpesaPhone = normalizeToE164(formData.mpesaNumber, 'KE') || formData.mpesaNumber;
+            // Default: M-Pesa STK Push. normalizeToE164 expects a dial code
+            // (not an ISO country code) — passing 'KE' produced "+7XXXXXXXX".
+            const normalizedMpesaPhone = normalizeToE164(formData.mpesaNumber, '+254', 9) || formData.mpesaNumber;
 
             const { data: mpesaRes, error: mpesaErr } = await supabase.functions.invoke('mpesa-stk-push', {
                 body: {
@@ -373,11 +381,17 @@ export const SubscriptionCheckoutView: React.FC = () => {
             });
 
             if (mpesaErr) {
-                throw new Error(mpesaErr.message || 'Payment initiation failed. Please try again.');
+                const fnErr = await readFunctionError(mpesaErr);
+                throw new CheckoutStepError(
+                    fnErr.notFound ? CHECKOUT_COPY.paymentNotConfigured
+                        : fnErr.transport ? CHECKOUT_COPY.paymentUnreachable
+                        : CHECKOUT_COPY.paymentInit,
+                    fnErr.transport ? undefined : fnErr.message,
+                );
             }
 
             if (!mpesaRes?.success) {
-                throw new Error(mpesaRes?.error || 'Failed to initiate M-Pesa payment');
+                throw new CheckoutStepError(CHECKOUT_COPY.paymentInit, mpesaRes?.error);
             }
 
             // Zero-cost / 100% discount promo completes immediately without STK prompt
@@ -390,9 +404,8 @@ export const SubscriptionCheckoutView: React.FC = () => {
             setCurrentCheckoutId(mpesaRes.checkoutRequestId);
             setPaymentStatus('waiting');
         } catch (err: unknown) {
-            console.error('Subscription checkout error:', err);
-            const message = err instanceof Error ? err.message : 'Payment initiation failed. Please check your network and try again.';
-            setPaymentError(message);
+            console.error('Subscription checkout error:', err, err instanceof CheckoutStepError ? err.underlying : undefined);
+            setPaymentError(toCheckoutMessage(err));
             setIsSubmitting(false);
         }
     };
@@ -632,6 +645,19 @@ export const SubscriptionCheckoutView: React.FC = () => {
                                             value={contactPhoneCountry.code}
                                             onChange={setContactPhoneCountry}
                                             className={styles.select}
+                                        />
+                                    </div>
+
+                                    <div className={styles.formGroup}>
+                                        <label className={styles.label}>Full Name <span style={{ opacity: 0.6, fontWeight: 400 }}>(optional)</span></label>
+                                        <input
+                                            type="text"
+                                            name="fullName"
+                                            value={formData.fullName}
+                                            onChange={handleInputChange}
+                                            className={styles.input}
+                                            placeholder="John Doe"
+                                            autoComplete="name"
                                         />
                                     </div>
 

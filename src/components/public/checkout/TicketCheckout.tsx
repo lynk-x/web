@@ -1,5 +1,4 @@
 "use client";
-import { getErrorMessage } from '@/utils/error';
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import Link from 'next/link';
@@ -22,6 +21,7 @@ import { PaymentMethodSelector } from './PaymentMethodSelector';
 import { PromoCodeInput } from './PromoCodeInput';
 import { ContactPhoneInput } from './ContactPhoneInput';
 import { loadSavedCheckoutContact, saveCheckoutContact } from './checkoutContactStorage';
+import { CHECKOUT_COPY, CheckoutStepError, readFunctionError, toCheckoutMessage } from './checkoutErrors';
 
 /** Thrown only when the mpesa-stk-push invocation fails at the transport level (never got a response), not for business-logic rejections the function itself returns. */
 class FunctionTransportError extends Error {}
@@ -89,7 +89,7 @@ export const TicketCheckoutView: React.FC = () => {
 
     // Contact form state
     const [formData, setFormData] = useState({
-        email: '', phone: '', mpesaNumber: ''
+        fullName: '', email: '', phone: '', mpesaNumber: ''
     });
     const [formErrors, setFormErrors] = useState({
         email: '', phone: '', mpesaNumber: ''
@@ -285,11 +285,14 @@ export const TicketCheckoutView: React.FC = () => {
                 const { data: guestUserId, error: identityError } = await supabase.schema('api').rpc('resolve_or_create_checkout_user', {
                     p_phone: normalizedContactPhone,
                     p_email: formData.email.trim() || null,
+                    // Optional; falls back to the email's local part so new guest
+                    // profiles never land nameless (mirrors SubscriptionCheckout).
+                    p_full_name: formData.fullName.trim() || formData.email.trim().split('@')[0] || null,
                     p_country_code: contactPhoneCountry.code || null,
                 });
 
                 if (identityError || !guestUserId) {
-                    throw new Error(identityError?.message || 'Failed to resolve user identity for ticket delivery.');
+                    throw new CheckoutStepError(CHECKOUT_COPY.identity, identityError);
                 }
                 resolvedUserId = guestUserId as string;
             }
@@ -363,7 +366,7 @@ export const TicketCheckoutView: React.FC = () => {
                         return;
                     }
 
-                    throw new Error(reserveMsg || `Failed to reserve tickets for "${item.ticketType}". They may have just sold out.`);
+                    throw new CheckoutStepError(CHECKOUT_COPY.reservation, reserveError);
                 }
                 reservations.push({ tierId: item.tierId, reservationId: resId as string });
             }
@@ -396,7 +399,7 @@ export const TicketCheckoutView: React.FC = () => {
                         setAlreadyClaimedEventId(eventId);
                         return;
                     }
-                    throw new Error(msg);
+                    throw new CheckoutStepError(CHECKOUT_COPY.freePurchase, purchaseError);
                 }
 
                 // Success!
@@ -431,9 +434,11 @@ export const TicketCheckoutView: React.FC = () => {
                 });
 
                 if (funcError) {
-                    if (effectiveUserId) {
+                    // Use the locally resolved id — `effectiveUserId` state was set a
+                    // moment ago in this same handler and is still stale here.
+                    if (resolvedUserId) {
                         const { data: pending, error: pendingError } = await supabase.schema('api').rpc('check_pending_ticket_payment', {
-                            p_user_id: effectiveUserId,
+                            p_user_id: resolvedUserId,
                             p_window_minutes: 5,
                         });
                         if (pendingError) {
@@ -451,10 +456,14 @@ export const TicketCheckoutView: React.FC = () => {
                         }
                     }
 
-                    throw new FunctionTransportError(funcError.message || 'Failed to reach payment service');
+                    const fnErr = await readFunctionError(funcError);
+                    if (fnErr.transport || fnErr.notFound) {
+                        throw new FunctionTransportError(fnErr.notFound ? 'function not found' : (funcError.message || 'Failed to reach payment service'));
+                    }
+                    throw new CheckoutStepError(CHECKOUT_COPY.paymentInit, fnErr.message);
                 }
                 if (!data?.success) {
-                    throw new Error(data?.error || 'Failed to initiate STK push');
+                    throw new CheckoutStepError(CHECKOUT_COPY.paymentInit, data?.error);
                 }
 
                 setCurrentCheckoutId(data.checkoutRequestId);
@@ -492,10 +501,14 @@ export const TicketCheckoutView: React.FC = () => {
                 });
 
                 if (funcError) {
-                    throw new FunctionTransportError(funcError.message || 'Failed to reach Paystack payment service');
+                    const fnErr = await readFunctionError(funcError);
+                    if (fnErr.transport || fnErr.notFound) {
+                        throw new FunctionTransportError(fnErr.notFound ? 'function not found' : (funcError.message || 'Failed to reach Paystack payment service'));
+                    }
+                    throw new CheckoutStepError(CHECKOUT_COPY.paymentInit, fnErr.message);
                 }
                 if (!data?.success || !data?.authorization_url) {
-                    throw new Error(data?.error || 'Failed to initialize Paystack checkout');
+                    throw new CheckoutStepError(CHECKOUT_COPY.paymentInit, data?.error);
                 }
 
                 sessionStorage.setItem('lynk-x-payment', JSON.stringify({
@@ -511,19 +524,17 @@ export const TicketCheckoutView: React.FC = () => {
                 window.location.assign(data.authorization_url);
                 return;
             } else {
-                throw new Error(`Payment method "${paymentMethod}" is not yet supported for direct checkout.`);
+                throw new CheckoutStepError(CHECKOUT_COPY.paymentInit);
             }
 
         } catch (err: unknown) {
-            console.error('Payment error:', err);
-            let errorMessage = getErrorMessage(err) || 'Payment failed to initiate.';
+            console.error('Payment error:', err, err instanceof CheckoutStepError ? err.underlying : undefined);
+            let errorMessage = toCheckoutMessage(err);
 
             if (err instanceof FunctionTransportError) {
-                if (errorMessage.toLowerCase().includes('function') && errorMessage.toLowerCase().includes('not found')) {
-                    errorMessage = 'Payment service is not configured. Please contact support.';
-                } else {
-                    errorMessage = 'Unable to reach the payment service. Please check your internet connection and try again.';
-                }
+                errorMessage = err.message.toLowerCase().includes('function') && err.message.toLowerCase().includes('not found')
+                    ? CHECKOUT_COPY.paymentNotConfigured
+                    : CHECKOUT_COPY.paymentUnreachable;
             }
 
             await Promise.all(reservations.map(r =>
@@ -723,6 +734,19 @@ export const TicketCheckoutView: React.FC = () => {
                                             value={contactPhoneCountry.code}
                                             onChange={setContactPhoneCountry}
                                             className={styles.select}
+                                        />
+                                    </div>
+
+                                    <div className={styles.formGroup}>
+                                        <label className={styles.label}>Full Name <span style={{ opacity: 0.6, fontWeight: 400 }}>(optional)</span></label>
+                                        <input
+                                            type="text"
+                                            name="fullName"
+                                            value={formData.fullName}
+                                            onChange={handleInputChange}
+                                            className={styles.input}
+                                            placeholder="John Doe"
+                                            autoComplete="name"
                                         />
                                     </div>
 
